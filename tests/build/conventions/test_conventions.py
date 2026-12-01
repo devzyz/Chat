@@ -208,6 +208,17 @@ class SyntaxTests(unittest.TestCase):
         separate = "new Channel(\n// 登记连接。\n() => onConnect(),\n// 记录错误。\n() => onError());"
         self.assertEqual([], check_source("VarifyServer/a.js", "", separate))
 
+    def test_later_declarator_and_factory_callback_need_their_own_comment(self):
+        """同一声明中的后续变量与工厂调用所得对象的回调不能借用先前回调的说明。"""
+        for statement in [
+            "const open = new Promise(() => start()), closed = new Promise(() => stop());",
+            "new (factory(() => start()))(() => stop());",
+            "factory(() => start())(() => stop());",
+        ]:
+            with self.subTest(statement=statement):
+                errors = check_source("VarifyServer/a.js", "", "// 启动连接。\n" + statement)
+                self.assertEqual(["() => stop()"], [symbol.code for symbol, _ in errors])
+
     def test_qt_foreach_and_qualified_constructor(self):
         """循环宏不是声明，类外构造函数不按普通函数命名校验。"""
         self.assertEqual([], check_source("chat/a.cpp", "",

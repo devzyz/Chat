@@ -96,20 +96,22 @@ def callback_anchors(node):
             "subscript_expression", "export_statement", "initializer_list", "array", "ternary_expression",
         }:
             break
-        if parent.type in {"arguments", "argument_list"}:
-            # 调用前的说明可描述第一个回调，其余回调各自在参数处说明。
+        if parent.type in {"arguments", "argument_list", "lexical_declaration", "declaration"}:
+            # 调用或声明前的说明可描述第一个回调，后续参数或变量各自说明。
             if any(contains_callback(sibling) for sibling in parent.named_children if sibling.end_byte <= node.start_byte):
                 break
         if parent.type in {"array", "initializer_list", "ternary_expression", "binary_expression", "subscript_expression"}:
             if any(contains_callback(sibling) for sibling in parent.named_children if sibling != node):
                 break
-        if parent.type == "call_expression":
-            callee = parent.child_by_field_name("function")
-            if callee and node != callee and callee.type in {"member_expression", "field_expression"}:
-                # 一段链式调用可以在点号正上方单独说明其回调。
-                for child in callee.children:
-                    if child.type in {".", "->", "optional_chain"}:
-                        yield child
+        if parent.type in {"call_expression", "new_expression"}:
+            field = "constructor" if parent.type == "new_expression" else "function"
+            callee = parent.child_by_field_name(field)
+            if callee and node != callee:
+                if callee.type in {"member_expression", "field_expression"}:
+                    # 一段链式调用可以在点号正上方单独说明其回调。
+                    for child in callee.children:
+                        if child.type in {".", "->", "optional_chain"}:
+                            yield child
                 if contains_callback(callee):
                     break
         yield parent
