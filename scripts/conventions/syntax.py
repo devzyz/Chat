@@ -76,6 +76,46 @@ def preceding_comment(source, start, comments):
     return "\n".join(result)
 
 
+def contains_callback(node):
+    """识别其他表达式里已有的匿名回调，避免为同级回调共用一处说明。"""
+    return any(item.type in {"arrow_function", "lambda_expression", "function_expression"} for item in walk(node))
+
+
+def callback_anchors(node):
+    """从回调向外检查所属表达式；独立语句、回调体和相邻链式方法各自拥有说明。"""
+    while node.parent:
+        parent = node.parent
+        if parent.type == "if_statement":
+            if node != parent.child_by_field_name("condition"):
+                break
+        elif parent.type not in {
+            "argument_list", "arguments", "call_expression", "new_expression", "expression_statement",
+            "return_statement", "init_declarator", "declaration", "variable_declarator", "lexical_declaration",
+            "pair", "assignment_expression", "await_expression", "parenthesized_expression", "spread_element",
+            "condition_clause", "binary_expression", "unary_expression", "member_expression", "field_expression",
+            "subscript_expression", "export_statement", "initializer_list", "array", "ternary_expression",
+        }:
+            break
+        if parent.type in {"arguments", "argument_list"}:
+            # 调用前的说明可描述第一个回调，其余回调各自在参数处说明。
+            if any(contains_callback(sibling) for sibling in parent.named_children if sibling.end_byte <= node.start_byte):
+                break
+        if parent.type in {"array", "initializer_list", "ternary_expression", "binary_expression", "subscript_expression"}:
+            if any(contains_callback(sibling) for sibling in parent.named_children if sibling != node):
+                break
+        if parent.type == "call_expression":
+            callee = parent.child_by_field_name("function")
+            if callee and node != callee and callee.type in {"member_expression", "field_expression"}:
+                # 一段链式调用可以在点号正上方单独说明其回调。
+                for child in callee.children:
+                    if child.type in {".", "->", "optional_chain"}:
+                        yield child
+                if contains_callback(callee):
+                    break
+        yield parent
+        node = parent
+
+
 def parse_powershell(source):
     """在独立 PowerShell 中解析输入文本，不执行源文件；任何解析或工具失败都阻断。"""
     executable = shutil.which("pwsh") or shutil.which("powershell")
@@ -204,19 +244,18 @@ def parse(source, language):
                 owner = text(ancestor.child_by_field_name("name"))
                 break
             ancestor = ancestor.parent
-        if kind == "lambda":
-            # 匿名回调允许在 enclosing call/return/variable 语句前说明，不跨越函数体。
-            while anchor.parent and anchor.parent.type in {
-                "argument_list", "arguments", "call_expression", "expression_statement", "return_statement",
-                "init_declarator", "declaration", "variable_declarator", "lexical_declaration", "pair",
-                "assignment_expression", "await_expression", "parenthesized_expression"}:
-                anchor = anchor.parent
         if anchor.parent and anchor.parent.type in {"template_declaration", "export_statement"}:
             anchor = anchor.parent
         start, end = position(anchor.start_byte), position(anchor.end_byte)
         comment = preceding_comment(source, start, comments)
-        if kind == "lambda":
-            comment = preceding_comment(source, position(node.start_byte), comments) or comment
+        if kind == "class" and not name and node.parent.type == "pair" and not comment:
+            # 对象字面量可在整个属性上方说明匿名类型的职责。
+            comment = preceding_comment(source, position(node.parent.start_byte), comments)
+        if kind == "lambda" and not comment:
+            for candidate in callback_anchors(node):
+                comment = preceding_comment(source, position(candidate.start_byte), comments)
+                if comment:
+                    break
         code = text(node if kind == "lambda" else anchor)
         external = test_macro or "override" in code.split("{")[0] or name.split("::")[-1].startswith("operator")
         if language == 'cpp' and kind == 'class' and re.search(r':\s*public\s+(?:::)?testing::Test\b', code.split('{')[0]):
