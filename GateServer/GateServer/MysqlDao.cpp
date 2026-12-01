@@ -78,12 +78,12 @@ std::unique_ptr<sql::Connection> ConnectGateMysql(const std::string& url, const 
 }
 
 MysqlConnectionPool::MysqlConnectionPool(const std::string& url, const std::string& user, const std::string& pass,
-    const std::string& schema, int poolsize)
-    // 用有限连接及读写期限创建 Gate 数据库连接。
-    try
-    : _connections(std::make_unique<chat_mysql::ConnectionPool<>>(poolsize, [=] {
-          return ConnectGateMysql(url, user, pass, schema);
-      })) {
+    const std::string& schema, int poolsize) try
+    : _connections(std::make_unique<chat_mysql::ConnectionPool<>>(poolsize,
+          // 连接池需要新连接时，使用配置的账号与库名建立有读写期限的连接。
+          [=] {
+              return ConnectGateMysql(url, user, pass, schema);
+          })) {
     if (poolsize > 0) {
         auto lease = _connections->Acquire();
         chat_schema::Verify(*lease);

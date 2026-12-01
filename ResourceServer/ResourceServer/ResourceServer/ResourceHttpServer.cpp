@@ -184,8 +184,8 @@ struct ResourceHttpServer::Impl::Session : std::enable_shared_from_this<Session>
                     Json::Value value;
                     value["status"] = "ready";
                     return value;
-                    // 仅依赖就绪才响应成功。
                 },
+                // 仅依赖就绪才响应成功。
                 [self = shared_from_this()](const Json::Value& value) {
                     self->Reply(200, value);
                 });
@@ -226,8 +226,8 @@ struct ResourceHttpServer::Impl::Session : std::enable_shared_from_this<Session>
                         throw Error(413, "metadata too large");
                     }
                     return Json::Value();
-                    // 前置认证及上传校验成功后开始读取正文。
                 },
+                // 前置认证及上传校验成功后开始读取正文。
                 [self = shared_from_this()](const Json::Value&) {
                     self->ReadBody();
                 });
@@ -262,8 +262,8 @@ struct ResourceHttpServer::Impl::Session : std::enable_shared_from_this<Session>
                         [self, count, at] {
                             return Describe(
                                 self->server->store.Append(self->id, self->uid, at, self->block.data(), count));
-                            // 追加成功后推进已接受偏移，读错误则关闭连接。
                         },
+                        // 追加成功后推进已接受偏移，读错误则关闭连接。
                         [self, error, count](const Json::Value&) {
                             self->offset += count;
                             if (error) {
@@ -356,8 +356,8 @@ struct ResourceHttpServer::Impl::Session : std::enable_shared_from_this<Session>
                     return Describe(metadata);
                 }
                 throw Error(404, "route not found");
-                // 业务路由完成后发送成功 JSON 响应。
             },
+            // 业务路由完成后发送成功 JSON 响应。
             [self = shared_from_this()](const Json::Value& value) {
                 self->Reply(200, value);
             });
@@ -405,8 +405,8 @@ struct ResourceHttpServer::Impl::Session : std::enable_shared_from_this<Session>
                 auto result = Describe(metadata);
                 result["start"] = std::to_string(at);
                 return result;
-                // 按已验证范围构造下载头和流式发送状态。
             },
+            // 按已验证范围构造下载头和流式发送状态。
             [self = shared_from_this(), range](const Json::Value& value) {
                 self->offset = Number(value["start"].asString());
                 const auto size = Number(value["size"].asString());

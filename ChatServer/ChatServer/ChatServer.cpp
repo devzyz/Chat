@@ -44,8 +44,8 @@ int main(int argc, char* argv[]) {
         if (service) service->StopAdmission();
         boost::system::error_code ignored;
         count_timer.cancel();
-        // 在会话关闭及 I/O 取消完成后退出主事件循环。
         if (tcp) {
+            // 在会话关闭及 I/O 取消完成后退出主事件循环。
             tcp->Stop([&] {
                 tcp_stopped = true;
                 io.stop();

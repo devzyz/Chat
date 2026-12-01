@@ -58,12 +58,13 @@ function createGateway(config, directory, logger = console) {
     async function close() {
         closed = true;
         // 等待每个自有监听器停止接入。
-        // 将监听关闭回调转换为完成结果。
-        const pending = servers.map(server => new Promise(resolve => {
-            if (!server.listening) { resolve(); return; }
-            // 监听已释放。
-            server.close(() => resolve());
-        }));
+        const pending = servers.map(server => new Promise(
+            // 已停监听器立即完成，活动监听器在关闭回调到达后完成。
+            resolve => {
+                if (!server.listening) { resolve(); return; }
+                // 通知调用方该监听器已经释放。
+                server.close(() => resolve());
+            }));
         for (const socket of sockets) socket.destroy();
         await Promise.all(pending);
     }

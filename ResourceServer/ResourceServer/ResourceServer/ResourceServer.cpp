@@ -52,8 +52,8 @@ int main(int argc, char** argv) {
                 const auto result = chat_auth::ValidateToken(redis, uid, token);
                 if (result == chat_auth::TokenResult::Unavailable) SPDLOG_WARN("credential store unavailable");
                 return result == chat_auth::TokenResult::Valid;
-                // 通过共享目录检查用户读取资源的权限。
             },
+            // 通过共享目录检查用户读取资源的权限。
             [&catalog](int uid, const resource::Metadata& metadata) {
                 return catalog.CanRead(uid, metadata.id);
             },
@@ -61,8 +61,8 @@ int main(int argc, char** argv) {
             [&catalog](const resource::Metadata& metadata) {
                 catalog.Publish(metadata.id, metadata.owner, metadata.name, metadata.media_type, metadata.size,
                     metadata.sha256);
-                // 查询用户已发布头像的资源 ID。
             },
+            // 查询用户已发布头像的资源 ID。
             [&catalog](int uid) {
                 return catalog.GetAvatar(uid);
             },
