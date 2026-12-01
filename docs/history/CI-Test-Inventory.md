@@ -1,6 +1,6 @@
 # CI 测试清单
 
-> **历史快照 · 2026-11-25 归档**。下文的编号、数量和触发范围属于 2026-11 的盘点。按业务行为查覆盖请用[测试合同矩阵](../tests/TEST-CONTRACT-MATRIX.md)，按 PR 或运行模式查检查项请用[CI 治理](../tests/CI-GOVERNANCE.md#十类检查的触发与证据)。
+> **历史快照 · 2026-11-25 归档**。下文的编号、数量和触发范围属于 2026-11 的盘点。按业务行为查覆盖请用[测试合同矩阵](../../tests/TEST-CONTRACT-MATRIX.md)，按 PR 或运行模式查检查项请用[CI 治理](../../tests/CI-GOVERNANCE.md#十类检查的触发与证据)。
 
 本清单按 2026-11-08 工作区中的 GitHub Actions 配置整理，用于优化前核对覆盖范围。下列数量是运行器要求的用例数。执行耗时、失败率和缓存命中率需从具体运行记录取得。
 
@@ -15,11 +15,11 @@
 | 手动 quick / full | 默认 full | 同模式的常规回归；可勾选 11 或 13，勾选后 quick 提升为 full。Windows 工具链刷新仅限默认分支 |
 | 手动 performance | 独立运行 | 仅执行 12，可选 smoke、baseline、stress |
 
-入口与规则见 [CI 工作流](../.github/workflows/ci.yml)、[模式选择](../scripts/ci/ciPolicy.js)、[文档变更范围判定](../scripts/ci/ciScope.js)。
+入口与规则见 [CI 工作流](../../.github/workflows/ci.yml)、[模式选择](../../scripts/ci/ciPolicy.js)、[文档变更范围判定](../../scripts/ci/ciScope.js)。
 
 ## Windows 回归
 
-Windows 的 static-check 作业包含第 1、5、6 类。其成功后，服务端、Qt 和 Varify 三个作业可以并行。四条模块回归通道共要求 **13 份报告、383 条用例**；第 1、6 类另行校验。配置见 [Windows 工作流](../.github/workflows/windows-ci.yml) 和 [报告注册表](../scripts/windows-local.ps1)。
+Windows 的 static-check 作业包含第 1、5、6 类。其成功后，服务端、Qt 和 Varify 三个作业可以并行。四条模块回归通道共要求 **13 份报告、383 条用例**；第 1、6 类另行校验。配置见 [Windows 工作流](../../.github/workflows/windows-ci.yml) 和 [报告注册表](../../scripts/windows-local.ps1)。
 
 ### 1. 静态配置与 CI 自检
 
@@ -35,7 +35,7 @@ Windows 的 static-check 作业包含第 1、5、6 类。其成功后，服务�
 
 ### 2. C++ 服务端
 
-作业 servers-release 调用 RunServerTests。6 份报告覆盖通用单元、组件、集成、Chat gRPC 集成、Gate 单元和资源存储集成。各组精确数量由 `$regressionReportGroups` 校验。[模块与报告映射](../tests/server/README.md)
+作业 servers-release 调用 RunServerTests。6 份报告覆盖通用单元、组件、集成、Chat gRPC 集成、Gate 单元和资源存储集成。各组精确数量由 `$regressionReportGroups` 校验。[模块与报告映射](../../tests/server/README.md)
 
 - 协议与消息：验证帧编解码、消息分发、回执处理，以及 protobuf 兼容性和生成文件漂移。
 - Gate：验证注册、登录、重置密码请求的编排、依赖失败时的响应，以及请求到响应的交付。
@@ -48,7 +48,7 @@ Windows 的 static-check 作业包含第 1、5、6 类。其成功后，服务�
 
 ### 3. Qt 客户端
 
-作业 client-release 调用 RunClientTests。单元 25、组件 20、集成 34，共 **3 份报告、79 条**。[Qt 模块清单](../chat/tests/README.md)
+作业 client-release 调用 RunClientTests。单元 25、组件 20、集成 34，共 **3 份报告、79 条**。[Qt 模块清单](../../chat/tests/README.md)
 
 - 网络收发：测试 TCP 半帧、粘包、字节序、空包和长度边界，以及真实本机 HTTP/TCP 交互。
 - 登录与退出：测试 HTTP、TCP、Chat 登录结果的传递、重复事件和异常重置；退出后检查账号状态、待处理批次和页面模型清理。
@@ -59,7 +59,7 @@ Windows 的 static-check 作业包含第 1、5、6 类。其成功后，服务�
 
 ### 4. Node 验证码服务
 
-作业 varify-release 调用 RunVarifyTests。单元 35、集成 22，共 **2 份报告、57 条**。[Varify 模块清单](../VarifyServer/test/README.md)
+作业 varify-release 调用 RunVarifyTests。单元 35、集成 22，共 **2 份报告、57 条**。[Varify 模块清单](../../VarifyServer/test/README.md)
 
 - 检查 JavaScript 语法、锁定依赖树、协议错误码和 gRPC 服务描述。
 - 测试注册与重置密码使用独立的验证码键，拒绝无效用途。
@@ -70,7 +70,7 @@ Windows 的 static-check 作业包含第 1、5、6 类。其成功后，服务�
 
 ### 5. ChatServer 多实例管理脚本
 
-static-check 内调用 RunScriptTests。配置组件 9、进程集成 4，共 **2 份报告、13 条**。[配置用例](../tests/scripts/validation/README.md) · [进程用例](../tests/scripts/lifecycle/README.md)
+static-check 内调用 RunScriptTests。配置组件 9、进程集成 4，共 **2 份报告、13 条**。[配置用例](../../tests/scripts/validation/README.md) · [进程用例](../../tests/scripts/lifecycle/README.md)
 
 - 拒绝重复的实例名、日志名和配置文件名。
 - 规范化端口后检测冲突，覆盖 TCP 与 RPC 占用同一端口。
@@ -79,7 +79,7 @@ static-check 内调用 RunScriptTests。配置组件 9、进程集成 4，共 **
 
 ### 6. 发布打包规则
 
-static-check 用临时 ZIP 运行发布合同，输出 release_candidate_contracts.xml。实际发布包的启动检查见第 14 类。[打包合同](../tests/release/contracts/README.md)
+static-check 用临时 ZIP 运行发布合同，输出 release_candidate_contracts.xml。实际发布包的启动检查见第 14 类。[打包合同](../../tests/release/contracts/README.md)
 
 - 检查输入缺文件、文件内容被替换、摘要错误和版本不一致。
 - 检查运行配置清理、协议文件位置和包内布局。
@@ -88,7 +88,7 @@ static-check 用临时 ZIP 运行发布合同，输出 release_candidate_contrac
 
 ## Linux 全量回归
 
-第 7 类包含两个可并行的前置作业。两者通过后，第 8、9 类分别启动自己的临时服务并行运行，第 10 类汇总证据。[Linux 工作流](../.github/workflows/linux-ci.yml)
+第 7 类包含两个可并行的前置作业。两者通过后，第 8、9 类分别启动自己的临时服务并行运行，第 10 类汇总证据。[Linux 工作流](../../.github/workflows/linux-ci.yml)
 
 ### 7. 构建预检与 POSIX 进程
 
@@ -100,7 +100,7 @@ static-check 用临时 ZIP 运行发布合同，输出 release_candidate_contrac
 
 ### 8. 真实依赖与多进程集成
 
-disposable-services 使用临时 MySQL、Redis、Mailpit，运行 3C-07。[适配器和多进程用例表](../tests/services/README.md)
+disposable-services 使用临时 MySQL、Redis、Mailpit，运行 3C-07。[适配器和多进程用例表](../../tests/services/README.md)
 
 - MySQL：验证从空库迁移、注册数据及消息持久化；迁移、消息报告分别要求 12 和 20 项。
 - Redis：分别运行 C++ hiredis 的 9 项与 Node ioredis 的 6 项适配器检查，覆盖真实数据操作和故障恢复。
@@ -111,7 +111,7 @@ disposable-services 使用临时 MySQL、Redis、Mailpit，运行 3C-07。[适�
 
 ### 9. 双 ChatServer 端到端业务
 
-two-server-contract 使用真实依赖、两个 ChatServer 和独立 Qt 客户端，常规 full 要求 **33 条**当前版本用例。[3D 业务场景](../tests/services/README.md#phase-3d-foundation)
+two-server-contract 使用真实依赖、两个 ChatServer 和独立 Qt 客户端，常规 full 要求 **33 条**当前版本用例。[3D 业务场景](../../tests/services/README.md#phase-3d-foundation)
 
 - 基础拓扑：检查真实服务发现、两个客户端的账号和进程隔离、实际连接的服务实例。
 - 账号与好友：验证错误验证码或密码、重复注册、跨账号 Token 被拒；验证跨实例好友申请、重复申请、接受，以及重复接受后的数据一致性。
@@ -131,7 +131,7 @@ two-server-contract 使用真实依赖、两个 ChatServer 和独立 Qt 客户�
 
 ### 11. 四账号真实环境验收
 
-手动启用 real_acceptance，在既有 3D 环境增加生产 ResourceServer。额外要求 **14 条业务场景、18 项 Qt 控件、8 项资源存储检查**。[验收入口与证据](../tests/services/README.md#按需首版真实环境验收)
+手动启用 real_acceptance，在既有 3D 环境增加生产 ResourceServer。额外要求 **14 条业务场景、18 项 Qt 控件、8 项资源存储检查**。[验收入口与证据](../../tests/services/README.md#按需首版真实环境验收)
 
 - 四个账号从验证码邮件开始，完成注册、登录、好友申请与通过。
 - 验证群管理、入群边界、旧会话代次被拒、离线后重新登录。
@@ -141,7 +141,7 @@ two-server-contract 使用真实依赖、两个 ChatServer 和独立 Qt 客户�
 
 ### 12. 服务端性能
 
-手动 performance 单独构建并运行 Gate、双 Chat、Resource、Varify 和真实依赖。三个档位复用场景，改变负载。[性能测试说明](../tests/services/performance/README.md) · [固定负载配置](../tests/services/performance/profiles.json)
+手动 performance 单独构建并运行 Gate、双 Chat、Resource、Varify 和真实依赖。三个档位复用场景，改变负载。[性能测试说明](../../tests/services/performance/README.md) · [固定负载配置](../../tests/services/performance/profiles.json)
 
 | 档位 | 连接数 | 目标速率（请求/秒） | 预热 | 正式采样 | 资源并发 |
 | --- | ---: | ---: | ---: | --- | ---: |
@@ -161,11 +161,11 @@ two-server-contract 使用真实依赖、两个 ChatServer 和独立 Qt 客户�
 - 验证原生工具链快照、编译器版本与摘要；四个 Windows 作业成功且依赖缓存保存后，新的工具链记录才供日常 CI 复用。
 - Linux 手动 cold_linux：绕过二进制依赖缓存进行恢复，并继续执行完整 Linux 回归。普通周检的 Linux 路径可复用缓存。
 
-规则见 [CI 治理中的维护周期](../tests/CI-GOVERNANCE.md#11-工具链维护周期)。
+规则见 [CI 治理中的维护周期](../../tests/CI-GOVERNANCE.md#11-工具链维护周期)。
 
 ### 14. Windows 发布包启动冒烟
 
-仅 master push 全量通过后执行 package → smoke → publish。[发布工作流](../.github/workflows/release.yml) · [发布包验证](../tests/release/contracts/README.md)
+仅 master push 全量通过后执行 package → smoke → publish。[发布工作流](../../.github/workflows/release.yml) · [发布包验证](../../tests/release/contracts/README.md)
 
 - 取同次 CI 产生的 Gate、Chat、Resource、Qt 客户端和 Varify 五个 ZIP，组装发行包并核验文件、版本与摘要。
 - 在全新 Windows runner 下载该包，在源码树外启动程序，验证包内运行库齐全。

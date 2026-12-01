@@ -3,18 +3,20 @@
 
 ## 当前基线
 
-| 单元 | 工具链 | 依赖方式 | 发布方式 |
+Windows 本地构建与 CI 使用下列工具链。表中 ZIP 是供 Windows 发布流程组装的构建制品，正式下载包按[发布单元](#发布单元)划分。
+
+| 单元 | Windows 工具链 | 依赖方式 | Windows 构建制品 |
 | --- | --- | --- | --- |
 | GateServer、ChatServer、ResourceServer | Visual Studio 2022 v143、MSBuild、C++17 | 根 `vcpkg.json` manifest | 每个 Server 独立 app-local 目录和 ZIP |
 | Qt 客户端 | Qt 6.5.3 MinGW、CMake、Ninja | Qt kit 与仓库内 spdlog | `windeployqt` 后独立 ZIP |
-| VarifyServer | Node.js 22（CI） | `package-lock.json` + `npm ci` | JS/JSON/proto 与 `node_modules` 独立 ZIP |
+| VarifyServer | Node.js 22（CI） | `package-lock.json` + `npm ci` | JS、JSON、`node.exe` 和 `node_modules` 独立 ZIP；组装服务端包时添加协议源 |
 
 CI 使用 quick/full 两种模式：quick 保留 Windows 构建和全部既有测试（develop 纯文档仅静态检查），
 full 增加 Linux 集成/E2E 与应用打包；手动默认 full，可选 quick，专项开关启用时提升为 full。
 另有仅手动触发的 performance 模式，在 GitHub Ubuntu 独立构建和测量服务端，不生成发布包。
 触发与失败规则见 [CI 治理](../tests/CI-GOVERNANCE.md)。
 
-Windows 本地操作以 `scripts/windows-local.ps1` 为统一入口，详细环境说明见仓库根目录 `WINDOWS_BUILD.md`。
+Windows 本地操作以 `scripts/windows-local.ps1` 为统一入口，环境和命令见 [Windows 构建指南](../WINDOWS_BUILD.md)。
 
 ## C++ Server
 
@@ -40,7 +42,7 @@ AutoDL 的 Ubuntu 22.04 服务包通过 CI 的 `autodl` 输入选择，默认为
 新增或升级依赖前 MUST：
 
 1. 证明标准库或现有依赖不能合理满足需求。
-2. 检查许可证、Windows/MSVC 支持和未来 Linux 支持。
+2. 检查许可证及依赖在目标平台和编译器上的支持情况。
 3. 明确动态/静态链接和运行时文件。
 4. 更新 manifest 或 lockfile，而不是只在本机安装。
 5. 在干净环境验证恢复、构建、测试和打包。
@@ -74,7 +76,7 @@ AutoDL 的 Ubuntu 22.04 服务包通过 CI 的 `autodl` 输入选择，默认为
 
 ## Qt 客户端
 
-- 当前版本固定为 Qt 6.5.3 MinGW；未经专门升级验证不得修改 Qt 主次版本。
+- Windows 客户端使用 Qt 6.5.3 MinGW，Linux 发布构建使用同版本的 `gcc_64` kit。Qt 升级须单独验证。
 - CMake MUST 为 3.24 或更新版本；仅当 runner 识别到生成 cache 不完整时，使用
   `cmake --fresh` 恢复 compiler/Ninja 元数据，不删除整个本地构建目录。
 - 所有源码、资源、UI 和测试 MUST 通过 `chat/CMakeLists.txt` 注册。
@@ -87,7 +89,7 @@ AutoDL 的 Ubuntu 22.04 服务包通过 CI 的 `autodl` 输入选择，默认为
 
 - `package.json` 与 `package-lock.json` MUST 同步提交。
 - CI 和可复现验证 MUST 使用 `npm ci`，不得用 `npm install` 改写 lockfile。
-- 发布包 MUST 只包含运行所需 JS、JSON、proto 和锁定依赖，不包含测试报告、开发缓存和真实凭据。
+- Windows 的 VarifyServer 构建 ZIP 随附 Node 运行时和锁定依赖。组装最终服务端包时，仓库的协议源放在 VarifyServer 相邻的 `proto/` 目录。测试报告、开发缓存与真实凭据禁止随包发布。
 - npm script 增删 MUST 同步本地入口和 CI。
 
 ## 本地与 CI 一致性
@@ -104,10 +106,10 @@ AutoDL 的 Ubuntu 22.04 服务包通过 CI 的 `autodl` 输入选择，默认为
 
 ## 发布单元
 
-- 上游 develop 检查中的 GateServer、ChatServer、ResourceServer 各自目录 MUST 包含自身 EXE、`config.ini` 和运行所需 app-local DLL。
+- Windows 的 GateServer、ChatServer、ResourceServer 构建目录 MUST 各自包含本服务的 EXE、`config.ini` 和运行所需 app-local DLL。
 - ChatServer 发布目录 MUST 包含受支持的实例示例配置。
 - 每个 Server ZIP 解压后不得依赖另一个 Server ZIP 的文件。
-- Qt ZIP MUST 自包含；最终合并包 MUST 包含 VarifyServer 运行库及其相邻 proto 目录。
+- Windows 客户端 ZIP MUST 自包含。Windows 服务端 ZIP MUST 包含 VarifyServer 运行库及其相邻 proto 目录。
 - artifact 命名、目录层级和必需文件变化 MUST 同步 CI 校验与文档。
 
 正式 tag 在 **Release** 工作流中生成并验证 Windows 和 Linux 的客户端、服务端四个独立包。
@@ -120,7 +122,7 @@ AutoDL 的 Ubuntu 22.04 服务包通过 CI 的 `autodl` 输入选择，默认为
 不再由 `chat/` 子工程提供。`BUILD_TESTING=OFF` 可排除测试目标；完整 Linux CI preset 显式启用
 客户端、测试和 hosted 工具链校验。独立服务端命令和配置回归见 [构建测试入口](../tests/build/README.md#server-only-linux-configuration)。
 
-- 当前 Windows 构建是权威可运行基线；Linux Server 尚未完成时，不得声称已经支持。
+- 判断某次改动的跨平台支持范围时，分别核对实际执行的构建、回归和成品启动检查。[CI 触发与证据](../tests/CI-GOVERNANCE.md#十类检查的触发与证据)
 - 新 Server 业务代码 MUST 避免 Win32 专用 API；不可避免时用窄平台适配层隔离。
 - 文件路径使用标准库或 Boost/Qt 路径 API，禁止手工拼接平台分隔符。
 - 文件名、include 和资源路径必须大小写一致。

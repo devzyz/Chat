@@ -1,17 +1,29 @@
 <!-- generated-by: gsd-doc-writer -->
 # 代码规范总则
 
-本目录定义 Chat 项目新增和修改代码的强制规范。规范服务于当前 Windows 可构建、可测试、可发布的基线，同时要求 Server 代码不得人为阻断后续 Linux 支持。
+本页列出 Chat 自有代码、测试与文档的维护约定。Windows 与 Linux 的构建、测试和发布范围见[构建规范](Build.md)。
 
 ## 适用范围
 
-- `GateServer/`、`ChatServer/`、`ResourceServer/` 中的 C++ 代码。
+- `GateServer/`、`ChatServer/`、`ResourceServer/` 中的 C++ 服务及 `common/` 中的共享代码。
 - `chat/` 中的 Qt 客户端代码。
 - `VarifyServer/` 中的 Node.js 代码。
 - `scripts/`、`.github/workflows/`、MSBuild、CMake、vcpkg 和 triplet 配置。
-- 测试、示例配置、协议文件和发布脚本。
+- 测试、示例配置、协议源、数据库迁移和发布脚本。
 
 第三方源码和工具生成文件不要求追溯整改，但不得手工修改来迁就业务需求。当前典型例子包括 `chat/packages/spdlog/` 和 `generated/proto/cpp/` 下由 `chat.proto`、`varify.proto` 生成的 `*.pb.*`、`*.grpc.pb.*`。
+
+## 目录与文档归属
+
+| 要维护的内容 | 位置与入口 |
+| --- | --- |
+| 客户端、服务端实现 | 按[服务职责](Architecture.md#服务职责)放在所属模块。多个原生服务共用的实现放在 [common/](../common/)，按职责组织。 |
+| 协议与数据库结构 | 编辑 [proto/](../proto/README.md) 下的协议源并按其说明重新生成绑定。服务端数据库迁移放在 [schema/](../schema/)，后端与版本说明见[数据规范](Data.md)。 |
+| 回归用例 | Qt 用例在 [chat/tests/](../chat/tests/README.md)，Node 验证码服务用例在 [VarifyServer/test/](../VarifyServer/test/README.md)。原生服务及跨模块回归按[测试入口](../tests/README.md)定位。 |
+| 当前规范与操作说明 | 通用规则放在本页，专项规则放在下方[规范索引](#规范索引)所列专题。构建命令、模块测试命令分别维护在[构建指南](../WINDOWS_BUILD.md)和所属测试 README。其他页面链接到这些入口。 |
+| 计划、进度与历史 | 开发计划放在 [plans/](plans/)，已验证能力、下一步和证据边界更新在[项目状态](Status.md)。带日期的验收记录与归档快照放在 [history/](history/)。 |
+
+文档或目录更名时，同步更新仓库内引用它的相对链接，包括章节锚点。归档时保留记录所属的日期、提交和验证范围，便于与当前规范核对。
 
 ## 约束级别
 
@@ -34,7 +46,7 @@
 ## 通用文件规则
 
 - 文本文件 MUST 使用 UTF-8。
-- 默认换行 MUST 为 LF；`.bat`、`.cmd`、`.ps1` MUST 为 CRLF，与 `.editorconfig` 和 `.gitattributes` 保持一致。
+- 默认换行 MUST 为 LF。`.bat`、`.cmd`、`.ps1` 和 `.psm1` 在工作树中使用 CRLF。见 [.editorconfig](../.editorconfig) 和 [.gitattributes](../.gitattributes)。
 - 标识符、文件名、日志键和协议字段 MUST 使用 ASCII 英文；用户界面文案可以使用中文。
 - 文件名大小写和 `#include` 大小写 MUST 完全一致，Windows 上可用不能替代 Linux 大小写验证。
 - 仓库中 MUST NOT 出现个人绝对路径、真实密码、Token、验证码、私钥或本机服务凭据。
@@ -86,7 +98,8 @@ Windows CI 静态检查覆盖全部受管文件，本地检查及批量排版命
 | [Native.md](Native.md) | C++17、所有权、接口、资源和数据安全 |
 | [Concurrency.md](Concurrency.md) | Boost.Asio、线程、队列、连接池和关闭流程 |
 | [Operations.md](Operations.md) | 配置、启动、日志、错误处理和敏感信息 |
-| [Protocol.md](Protocol.md) | protobuf、gRPC、HTTP/TCP 和 Redis/MySQL 数据契约 |
+| [Protocol.md](Protocol.md) | protobuf、gRPC、HTTP/TCP、Redis 键和跨服务数据契约 |
+| [Data.md](Data.md) | PostgreSQL、MySQL 与客户端 SQLite 的结构、版本和迁移 |
 | [Build.md](Build.md) | vcpkg、MSBuild、Qt、npm、发布包和跨平台构建 |
 | [Quality.md](Quality.md) | 测试、CI、提交、审核和完成定义 |
 | [Languages.md](Languages.md) | Qt、Node.js、PowerShell 和工作流专项规则 |

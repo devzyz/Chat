@@ -4,8 +4,8 @@
 ## 语言基线
 
 - Server 和 Qt 新代码 MUST 兼容 C++17。
-- Server 当前使用 Visual Studio 2022 v143；新 Server 代码 MUST 避免依赖 MSVC 专有扩展，为后续 Linux 编译保留空间。
-- Qt 客户端当前使用 Qt 6.5.3 MinGW；不得假定 MSVC 和 MinGW 的 ABI、警告或标准库行为完全相同。
+- Windows 原生服务使用 Visual Studio 2022 v143，Linux 原生服务使用 GCC。跨平台源码 MUST 使用两者支持的语言特性。
+- Windows Qt 客户端使用 MinGW，Linux 客户端使用 GCC。依赖须匹配对应 Qt kit 的 ABI，版本见[构建规范](Build.md#qt-客户端)。
 - 新代码 MUST 在启用标准一致性检查的编译配置下工作，禁止依赖未定义行为。
 
 ## 命名

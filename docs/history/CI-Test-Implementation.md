@@ -1,23 +1,23 @@
 # CI 自动测试如何实现
 
-> **历史快照 · 2026-11-25 归档**。下文保留 2026-11-12 的实现样例、报告计数和 Qt 帧解码试点建议。当前命令见[测试入口](../tests/README.md)，用例的观察边界和替换准则见[回归策略](../tests/REGRESSION.md#required-lanes)。
+> **历史快照 · 2026-11-25 归档**。下文保留 2026-11-12 的实现样例、报告计数和 Qt 帧解码试点建议。当前命令见[测试入口](../../tests/README.md)，用例的观察边界和替换准则见[回归策略](../../tests/REGRESSION.md#required-lanes)。
 
-2026-11-12 按现有工作流、测试注册和代表性源码核对。下表描述配置和实现。Windows 的 383 条是 13 份报告中要求的 testcase 数，其中 C++ 服务端 234、Qt 79、Varify 57、实例脚本 13。一个 testcase 可以执行多个断言；某个源文件也可能同时包含常规和专项用例。[注册与报告校验](../scripts/windows-local.ps1) · [执行范围清单](CI-Test-Inventory.md)
+2026-11-12 按现有工作流、测试注册和代表性源码核对。下表描述配置和实现。Windows 的 383 条是 13 份报告中要求的 testcase 数，其中 C++ 服务端 234、Qt 79、Varify 57、实例脚本 13。一个 testcase 可以执行多个断言；某个源文件也可能同时包含常规和专项用例。[注册与报告校验](../../scripts/windows-local.ps1) · [执行范围清单](CI-Test-Inventory.md)
 
 ## 从 CI 到断言
 
 | 范围 | 实际调用链 | 具体怎么判定 |
 | --- | --- | --- |
-| Gate | Windows → RunServerTests → MSBuild → GoogleTest 组件程序 → XML | 测试调用生产请求处理，注入可记录调用的验证码、账户等适配器。两次密码不一致时，既检查错误结果，也检查依赖调用记录为空。[Gate 用例](../tests/server/gate-request/gate_request_component_tests.cpp) |
-| Gate 选服与签发 | RunServerTests → 单元及组件测试 | 验证租约计数选择、并列排序、存储错误和凭据发布。[路由单测](../tests/server/gate-request/gate_routing_unit_tests.cpp) · [组件用例](../tests/server/gate-request/gate_routing_component_tests.cpp) |
-| Chat | 同一运行器 → 单元、组件、集成以及独立 gRPC 客户端测试程序 | C++ 直接测会话状态与协议；集成用例走运行中的连接。Linux 专项另用 C++ 驱动调用生产消息提交适配器，在真实 MySQL 下核对结果，部分断言用自定义 Require。[会话测试](../tests/server/chat-session-state/chat_session_state_tests.cpp) · [TCP 测试](../tests/server/integration-host/chat_tcp_transport_tests.cpp) · [消息提交驱动](../tests/server/message-commit/message_commit_integration.cpp) |
-| Resource | Windows → ResourceTests → 过滤 StoreTest.* | GoogleTest fixture 建独立临时目录，直接调用生产 ResourceStore，验证续传、越权、摘要和重启。常规报告收 9 条。独立资源专项还用 Python 发真实 HTTP、断开连接、比对下载字节和解码视频。[C++ 存储测试](../tests/server/resource/resource_tests.cpp) · [专项及边界](../tests/server/resource/README.md) |
-| Qt | RunClientTests → CMake/CTest 按层级选用例 → C++ 测试程序 → CTest JUnit | 头像用 Qt Test 的 QCOMPARE 比较像素、用 QSignalSpy 观察模型通知；CMake 可把同一程序的不同方法注册成独立用例。帧解码仍采用自定义 main/expect，一次进程运行内检查多个分片条件。[头像测试](../chat/tests/local-avatar/local_avatar_tests.cpp) · [帧解码](../chat/tests/network-state/tcp_frame_decoder_tests.cpp) · [注册](../chat/CMakeLists.txt) |
-| Varify | RunVarifyTests → node --test → JUnit reporter | JS 导入生产 handler，注入内存缓存和邮件收集器，检查注册与重置的验证码、发送次数和错误结果；另有独立子进程和真实回环 gRPC 用例。[handler 用例](../VarifyServer/test/handler/handler.test.js) · [gRPC 用例](../VarifyServer/test/rpc/rpc-routing.test.js) |
-| 真实依赖与双服 E2E | Linux workflow → Bash 入口 → Node 协调器/场景 → C++ 服务、协议驱动和 Qt 客户端 → JUnit 与清理报告 | C++ 驱动复用生产帧编解码器；JS 场景负责一部分业务断言。例如丢确认后，JS 观察断线、待确认消息和已提交记录，重登重发后再次查询 MySQL，要求同 UUID 只有一行。[原生驱动](../tests/services/FourProcessDriver.cpp) · [恢复断言](../tests/services/faultRecoveryCases.js) · [四账号断言](../tests/services/firstReleaseCases.js) |
-| 性能 | 性能工作流 → Node 负载客户端、场景和指标收集器 → 真实服务 | 按消息身份匹配提交和接收，区分确认、投递和重复通知，分别计算延迟与吞吐；业务正确性与采样完整性有独立断言。[负载场景](../tests/services/performance/scenarios.js) · [指标计算](../tests/services/performance/metrics.js) |
-| 脚本与 CI 自检 | PowerShell 测试调用实例管理脚本；Node 测策略；Windows workflow 也有内联配置检查 | 用临时目录与子进程检查启动失败、状态和清理，自行写 JUnit。策略单测检查触发选择。YAML 中仍有项目 XML 和依赖清单等构建检查。[实例脚本用例](../tests/scripts/lifecycle/chatserver-instances.tests.ps1) · [策略测试](../tests/build/ciPolicy.test.js) · [Windows 工作流](../.github/workflows/windows-ci.yml) |
-| 发布与部署 | Python unittest 验证打包工具；发布工作流另在新 runner 调用成品 smoke | 打包用例检查 ZIP 内容、配置脱敏等；成品 smoke 启动包中程序并验证实际表现。当前发布工作流结束于 GitHub Release，目标环境部署仍是规划项。[打包用例](../tests/release/contracts/test_release.py) · [冒烟脚本](../scripts/release/smoke.py) · [发布工作流](../.github/workflows/release.yml) |
+| Gate | Windows → RunServerTests → MSBuild → GoogleTest 组件程序 → XML | 测试调用生产请求处理，注入可记录调用的验证码、账户等适配器。两次密码不一致时，既检查错误结果，也检查依赖调用记录为空。[Gate 用例](../../tests/server/gate-request/gate_request_component_tests.cpp) |
+| Gate 选服与签发 | RunServerTests → 单元及组件测试 | 验证租约计数选择、并列排序、存储错误和凭据发布。[路由单测](../../tests/server/gate-request/gate_routing_unit_tests.cpp) · [组件用例](../../tests/server/gate-request/gate_routing_component_tests.cpp) |
+| Chat | 同一运行器 → 单元、组件、集成以及独立 gRPC 客户端测试程序 | C++ 直接测会话状态与协议；集成用例走运行中的连接。Linux 专项另用 C++ 驱动调用生产消息提交适配器，在真实 MySQL 下核对结果，部分断言用自定义 Require。[会话测试](../../tests/server/chat-session-state/chat_session_state_tests.cpp) · [TCP 测试](../../tests/server/integration-host/chat_tcp_transport_tests.cpp) · [消息提交驱动](../../tests/server/message-commit/message_commit_integration.cpp) |
+| Resource | Windows → ResourceTests → 过滤 StoreTest.* | GoogleTest fixture 建独立临时目录，直接调用生产 ResourceStore，验证续传、越权、摘要和重启。常规报告收 9 条。独立资源专项还用 Python 发真实 HTTP、断开连接、比对下载字节和解码视频。[C++ 存储测试](../../tests/server/resource/resource_tests.cpp) · [专项及边界](../../tests/server/resource/README.md) |
+| Qt | RunClientTests → CMake/CTest 按层级选用例 → C++ 测试程序 → CTest JUnit | 头像用 Qt Test 的 QCOMPARE 比较像素、用 QSignalSpy 观察模型通知；CMake 可把同一程序的不同方法注册成独立用例。帧解码仍采用自定义 main/expect，一次进程运行内检查多个分片条件。[头像测试](../../chat/tests/local-avatar/local_avatar_tests.cpp) · [帧解码](../../chat/tests/network-state/tcp_frame_decoder_tests.cpp) · [注册](../../chat/CMakeLists.txt) |
+| Varify | RunVarifyTests → node --test → JUnit reporter | JS 导入生产 handler，注入内存缓存和邮件收集器，检查注册与重置的验证码、发送次数和错误结果；另有独立子进程和真实回环 gRPC 用例。[handler 用例](../../VarifyServer/test/handler/handler.test.js) · [gRPC 用例](../../VarifyServer/test/rpc/rpc-routing.test.js) |
+| 真实依赖与双服 E2E | Linux workflow → Bash 入口 → Node 协调器/场景 → C++ 服务、协议驱动和 Qt 客户端 → JUnit 与清理报告 | C++ 驱动复用生产帧编解码器；JS 场景负责一部分业务断言。例如丢确认后，JS 观察断线、待确认消息和已提交记录，重登重发后再次查询 MySQL，要求同 UUID 只有一行。[原生驱动](../../tests/services/FourProcessDriver.cpp) · [恢复断言](../../tests/services/faultRecoveryCases.js) · [四账号断言](../../tests/services/firstReleaseCases.js) |
+| 性能 | 性能工作流 → Node 负载客户端、场景和指标收集器 → 真实服务 | 按消息身份匹配提交和接收，区分确认、投递和重复通知，分别计算延迟与吞吐；业务正确性与采样完整性有独立断言。[负载场景](../../tests/services/performance/scenarios.js) · [指标计算](../../tests/services/performance/metrics.js) |
+| 脚本与 CI 自检 | PowerShell 测试调用实例管理脚本；Node 测策略；Windows workflow 也有内联配置检查 | 用临时目录与子进程检查启动失败、状态和清理，自行写 JUnit。策略单测检查触发选择。YAML 中仍有项目 XML 和依赖清单等构建检查。[实例脚本用例](../../tests/scripts/lifecycle/chatserver-instances.tests.ps1) · [策略测试](../../tests/build/ciPolicy.test.js) · [Windows 工作流](../../.github/workflows/windows-ci.yml) |
+| 发布与部署 | Python unittest 验证打包工具；发布工作流另在新 runner 调用成品 smoke | 打包用例检查 ZIP 内容、配置脱敏等；成品 smoke 启动包中程序并验证实际表现。当前发布工作流结束于 GitHub Release，目标环境部署仍是规划项。[打包用例](../../tests/release/contracts/test_release.py) · [冒烟脚本](../../scripts/release/smoke.py) · [发布工作流](../../.github/workflows/release.yml) |
 
 ## 十类测试的内容、方式与范围
 
@@ -42,7 +42,7 @@
 2. **预期结果属于 Qt 对象时**，使用 Qt Test。以头像刷新为例，给模型放入两个账号的数据，触发一个账号刷新，用 QSignalSpy 捕捉变化并核对受影响的行。异步条件应设置截止时间，失败时能区分“未收到信号”和“信号内容错误”。
 3. **预期结果只有多个进程配合才能观察时**，在一个具名场景里用公开协议发起操作，观察接收方、持久化或恢复结果。沿用现有 Node/Python 驱动；可单独表达的 C++ 状态转换补在对应组件，共享生产协议驱动。仅把脚本里的 assert 换成 C++ 调用不会增加覆盖面。
 4. **被测对象本身是工具或 Node 服务时**，用对应生态直接测。Python 打包失败应给出错误文件和原因；Node 验证码失败应指出用途、错误码或调用次数。两个例子均可从测试入口单独复现。
-5. **接入 CI 时**，沿用所属模块的显式注册、层级、硬超时和清理规则。核对失败能传播到进程退出码和报告；报告中保留场景名与失败观察值。报告计数以注册粒度为准，不按断言个数统计。[仓库质量规范](Quality.md) · [测试入口](../tests/README.md)
+5. **接入 CI 时**，沿用所属模块的显式注册、层级、硬超时和清理规则。核对失败能传播到进程退出码和报告；报告中保留场景名与失败观察值。报告计数以注册粒度为准，不按断言个数统计。[仓库质量规范](../Quality.md) · [测试入口](../../tests/README.md)
 
 ## 调整现有实现的优先级
 

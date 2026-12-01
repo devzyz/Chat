@@ -81,7 +81,8 @@ aggregate runner repeats the exact whole-baseline audit.
 
 Protocol generation and compatibility use the additional public entries
 `GenerateProtocols` and `CheckProtocols`. `RunServerTests` also runs the
-compatibility/drift check after restoring/building its pinned protobuf tools.
+compatibility/drift check with the pinned protobuf tools already in the vcpkg installation.
+See the [tool versions and generation contract](../proto/README.md).
 
 ## Module documentation
 

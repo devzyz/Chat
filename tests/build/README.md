@@ -1,4 +1,4 @@
-# Linux preflight contract
+# Build and CI infrastructure tests
 
 Git, C++/Qt, JavaScript and PowerShell convention checks and their explicit regression
 registration are documented in [conventions/README.md](conventions/README.md).
@@ -19,7 +19,7 @@ required named contracts remain independent checks. This test runs in Windows st
 
 `node --test tests/build/ciPolicy.test.js tests/build/ciBudget.test.js` checks develop quick regression, master/weekly full regression,
 manual quick/full selection (default full), optional-flag promotion to full,
-master-only publication, failure dependencies and the observed cold Windows build budget.
+stable-tag publication, failure dependencies and the observed cold Windows build budget.
 It also checks that server compilation has one owner, registration is checked once before
 CI test lanes, the local check bypass is rejected, and only full lanes generate application packages.
 The evidence-validator regression runs once in the Linux report job; that job still validates actual reports.

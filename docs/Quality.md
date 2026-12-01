@@ -5,19 +5,18 @@
 
 | 类型 | 边界 |
 | --- | --- |
-| Unit | 单一逻辑单元，无真实网络、Redis、MySQL、SMTP 或跨进程依赖 |
+| Unit | 单一逻辑单元，无真实网络、Redis、数据库、SMTP 或跨进程依赖 |
 | Component | 组合少量真实模块，通过 fake/interface 隔离外部系统 |
-| Integration | 使用真实协议、临时进程或可清理的 Redis/MySQL 等依赖 |
+| Integration | 使用真实协议、临时进程或可清理的 Redis、PostgreSQL、MySQL 等依赖 |
 | E2E | 从公开客户端或协议入口验证完整用户流程 |
 | Stress | 长时间并发、资源和竞态验证，通常手动或 nightly 执行 |
 
-不得把访问开发者本机 Redis/MySQL 的测试标成 Unit，也不得只运行代码不做断言来制造覆盖率。
+测试须对可观察结果作出断言。连接开发机上的 Redis 或数据库同样属于真实依赖。
 
 测试结构使用两个独立维度：`Foundation / Architecture / Business` 表示被保护的领域，
 `Unit / Component / Integration / E2E` 表示执行边界。目录按生产模块组织，层级通过 Test ID、
 README、runner 分组和报告名表达；不得建立平行的 `tests/unit`、`tests/component` 目录树。
-真实 loopback 协议或子进程属于 Integration，即使运行很快且不访问公网。完整规则见
-`tests/README.md` 和 `tests/auto/test-strand.md`。
+真实 loopback 协议或子进程属于 Integration，即使运行很快且不访问公网。模块划分见[测试入口](../tests/README.md)。
 
 ## 新代码要求
 
@@ -28,10 +27,10 @@ README、runner 分组和报告名表达；不得建立平行的 `tests/unit`、
 - Bug 修复 MUST 先添加能够复现问题的回归测试，除非无法安全复现并记录原因。
 - 配置、协议、序列化、长度、端口和状态机变化 MUST 覆盖正常、边界和非法输入。
 - 异步和生命周期变化 MUST 覆盖超时、取消、重复关闭和异常清理。
-- Redis/MySQL/gRPC 适配器本身的正确性必须由 Integration Test 验证，不能完全 mock 掉被测行为。
+- Redis、数据库和 gRPC 适配器本身的正确性必须由 Integration Test 验证，不能完全 mock 掉被测行为。
 - 测试不得发送真实邮件、使用个人凭据或污染共享数据库。
 
-完整的测试设计标准以 `tests/auto/test-strand.md` 为准；该文件与本规范冲突时，以更严格且不伪造成功的一方为准。
+完整的测试设计标准以[测试设计要求](../tests/auto/test-strand.md)为准；该文件与本规范冲突时，以更严格且不伪造成功的一方为准。
 
 ## RED-GREEN
 
@@ -54,34 +53,9 @@ README、runner 分组和报告名表达；不得建立平行的 `tests/unit`、
 
 ## 当前测试入口
 
-从仓库根目录执行：
+从[测试入口](../tests/README.md)选择模块与本地命令。新增模块时查[回归策略](../tests/REGRESSION.md)，核对现有覆盖时查[测试合同矩阵](../tests/TEST-CONTRACT-MATRIX.md)。
 
-```powershell
-.\scripts\windows-local.ps1 -Task CheckTestStructure
-.\scripts\windows-local.ps1 -Task CheckTestReports
-.\scripts\windows-local.ps1 -Task RunScriptTests
-.\scripts\windows-local.ps1 -Task RunServerTests -Configuration Release
-.\scripts\windows-local.ps1 -Task RunClientTests -Configuration Release
-.\scripts\windows-local.ps1 -Task RunVarifyTests
-.\scripts\windows-local.ps1 -Task RunAllTests -Configuration Release
-```
-
-`CheckTestStructure` verifies that every test source is registered in the real
-MSBuild/CMake/npm/PowerShell runner and that every CTest target declares a test
-Level. The permanent regression baseline and future-module admission contract
-are defined in `tests/REGRESSION.md`.
-
-The branch/release policy is defined in [CI governance](../tests/CI-GOVERNANCE.md).
-The [contract matrix](../tests/TEST-CONTRACT-MATRIX.md) explains Test IDs and coverage;
-[current status](Status.md) records validated progress and remaining work.
-
-Reports live in `build/test-results`. Exact report groups and expected counts are owned by
-`scripts/windows-local.ps1`; do not duplicate changing totals here. Each runner checks its
-reports, and `RunAllTests` audits the full set. Missing reports, failed/skipped cases and
-nonzero test exits fail the entry point.
-
-Windows CI checks registration once in the static job; local entries retain the default check.
-Quick runs upload Windows test reports; application ZIPs are generated only in full runs.
+`CheckTestStructure` 核对源码注册与 CTest 层级。各运行器校验自己的报告，`RunAllTests` 汇总核对 `build/test-results/`。报告分组、期望数量和失败条件以[Windows 运行器](../scripts/windows-local.ps1)为准。
 
 ## CI 门禁
 

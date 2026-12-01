@@ -51,6 +51,6 @@ MySQL 初始化及运行错误通过 `--console` 写入报告旁的 `<report-ste
 ResourceServer 启动日志也保留于同目录；CI 连同冒烟 XML 上传，不随临时应用目录清理而丢失。
 程序只使用包内运行库，PATH 不引入构建工具目录；
 临时数据库仅验证启动，未执行资源业务或真实 Redis 凭据校验，不声称覆盖 Windows 业务 E2E。
-同 SHA 的 Linux 完整业务 E2E 必须先成功。冒烟失败不发布，JUnit 即使失败也上传。
+发布候选作业同时依赖 Windows 包冒烟、Linux 客户端冒烟、Linux 服务包和同 SHA 的 Linux 完整回归。Windows 冒烟失败也会上传已有 JUnit。
 
 正式 tag 提供发布版本号，手动演练使用仓库 `VERSION` 作为示例版本。
