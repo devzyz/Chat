@@ -111,9 +111,13 @@ const faultCases = [
         let completions = 0;
         const start = performance.now();
         try {
-            const pending = adapter.sendMail({ from: 'sender@example.invalid', to: 'fault@example.invalid',
-                // 累计发送结算次数以检测重复完成。
-                subject: id, text: 'synthetic' }).then((result) => { completions += 1; return result; });
+            // 累计发送结算次数以检测重复完成。
+            const pending = adapter.sendMail({
+                from: 'sender@example.invalid', to: 'fault@example.invalid', subject: id, text: 'synthetic'
+            }).then((result) => {
+                completions += 1;
+                return result;
+            });
             if (id === 'V09-SMTP-11') {
                 // Await a real accepted socket, not a fixed sleep or mocked transport.
                 // 在一秒内等待夹具收到连接，超时拒绝。

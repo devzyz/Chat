@@ -36,7 +36,7 @@ public:
         return _dispatch_hash;
     }
 
-    // 在请求关闭时立即失效，供排队任务检查。
+    // 自请求关闭起返回 true，供排队任务识别已进入关闭流程的会话。
     bool Closing() const noexcept {
         return _closing.load();
     }
@@ -66,6 +66,7 @@ public:
         _groups.store(enabled);
     }
 
+    // 查询该连接是否在登录时协商了消息回执能力。
     bool SupportsReceipts() const noexcept {
         return _receipts.load();
     }

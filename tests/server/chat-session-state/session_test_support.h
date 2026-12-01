@@ -105,10 +105,11 @@ struct Harness {
     }
 
     /** 创建并跟踪共享会话，使用调用方指定的消息提交动作。 */
-    // 默认接收入站消息以隔离业务处理因素。
-    std::shared_ptr<CSession> Create(CSession::Submit submit = [](LogicMessage) {
-        return LogicSubmitResult::Accepted;
-    }) {
+    std::shared_ptr<CSession> Create(CSession::Submit submit =
+                                         // 默认接收入站消息以隔离业务处理因素。
+                                     [](LogicMessage) {
+                                         return LogicSubmitResult::Accepted;
+                                     }) {
         auto session = std::make_shared<CSession>(io, lifecycle, directory, std::move(submit));
         sessions.push_back(session);
         return session;
@@ -155,12 +156,12 @@ struct Connected {
     boost::asio::ip::tcp::socket peer;
 
     /** 创建会话与对端 socket，完成回环连接后启动会话并等候状态屏障。 */
-    // 默认接收入站消息以隔离业务处理因素。
     Connected(
         Harness& h, CSession::Submit submit =
-                        [](LogicMessage) {
-                            return LogicSubmitResult::Accepted;
-                        })
+                        // 默认接收入站消息以隔离业务处理因素。
+                    [](LogicMessage) {
+                        return LogicSubmitResult::Accepted;
+                    })
         : harness(h), session(h.Create(std::move(submit))), peer(h.io) {
         boost::asio::ip::tcp::acceptor acceptor(h.io, {boost::asio::ip::address_v4::loopback(), 0});
         peer.connect(acceptor.local_endpoint());

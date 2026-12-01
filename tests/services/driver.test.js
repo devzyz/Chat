@@ -35,33 +35,37 @@ test('production harness reaps a real child and records safe completion', async 
         assert.deepEqual(JSON.parse(fs.readFileSync(report)), { complete: true, escalated: false, exitCode: 0 });
     } finally { fs.rmSync(root, { recursive: true }); }
 });
-// 用真实 loopback 响应验证驱动核对消息类型且不泄漏响应中的 Token。
-for (const id of [1006, 1008]) test(`wire response ${id} validates production frame identity`, async () => {
-    const sockets = new Set();
-    // 登记测试连接，在首个请求后发送指定类型的合成响应。
-    const server = net.createServer(socket => {
-        sockets.add(socket); socket.on('error',
-            // 吸收预期断连错误，结果由驱动退出和输出断言判定。
-            () => {}); socket.once('close',
-            // 连接关闭后移除跟踪记录。
-            () => sockets.delete(socket));
-        // 编码带测试敏感字段的响应帧并关闭连接。
-        socket.once('data', () => {
-            const body = Buffer.from('{"error":1010,"token":"not-for-evidence"}');
-            const header = Buffer.alloc(4); header.writeUInt16BE(id); header.writeUInt16BE(body.length, 2);
-            socket.end(Buffer.concat([header, body]));
+for (const id of [1006, 1008])
+    // 用真实 loopback 响应验证驱动核对消息类型且不泄漏响应中的 Token。
+    test(`wire response ${id} validates production frame identity`, async () => {
+        const sockets = new Set();
+        // 登记测试连接，在首个请求后发送指定类型的合成响应。
+        const server = net.createServer(socket => {
+            sockets.add(socket); socket.on('error',
+                // 吸收预期断连错误，结果由驱动退出和输出断言判定。
+                () => {}); socket.once('close',
+                // 连接关闭后移除跟踪记录。
+                () => sockets.delete(socket));
+            // 编码带测试敏感字段的响应帧并关闭连接。
+            socket.once('data', () => {
+                const body = Buffer.from('{"error":1010,"token":"not-for-evidence"}');
+                const header = Buffer.alloc(4); header.writeUInt16BE(id); header.writeUInt16BE(body.length, 2);
+                socket.end(Buffer.concat([header, body]));
+            });
         });
+        // 在临时 loopback 端口启动响应服务。
+        await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+        try {
+            const result = await run(['chat'], { CHAT_FOUR_WIRE: JSON.stringify({ port: server.address().port,
+                login: { uid: 1, token: 'not-for-evidence' }, requests: [] }) });
+            assert.equal(result.code, id === 1006 ? 0 : 1);
+            assert.ok(!result.output.includes('not-for-evidence'));
+        } finally {
+            for (const socket of sockets) socket.destroy();
+            // 等待本用例响应服务关闭。
+            await new Promise(resolve => server.close(resolve));
+        }
     });
-    // 在临时 loopback 端口启动响应服务。
-    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-    try {
-        const result = await run(['chat'], { CHAT_FOUR_WIRE: JSON.stringify({ port: server.address().port,
-            login: { uid: 1, token: 'not-for-evidence' }, requests: [] }) });
-        assert.equal(result.code, id === 1006 ? 0 : 1);
-        assert.ok(!result.output.includes('not-for-evidence'));
-    // 等待本用例响应服务关闭。
-    } finally { for (const socket of sockets) socket.destroy(); await new Promise(resolve => server.close(resolve)); }
-});
 
 // 重复观察自行失败退出的真实子进程，退出状态不得被误报为监督器清理失败。
 test('supervision distinguishes an expected application failure from incomplete cleanup', async () => {

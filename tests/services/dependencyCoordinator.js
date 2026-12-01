@@ -214,8 +214,9 @@ class DependencyCoordinator {
         // 按精确容器 ID 执行有界启动或停止命令。
         await bootstrapStep(`${service}-${operation}`, () =>
             this.runCommand('docker', [...args, this.config.ids[service]], { timeout: 15000 }));
-        // 重启后重新验证容器与动态端口映射。
-        if (operation === 'start') await bootstrapStep(`${service}-restart-endpoints`, () => this.inspect(service, true));
+        if (operation === 'start')
+            // 重启后重新验证容器与动态端口映射。
+            await bootstrapStep(`${service}-restart-endpoints`, () => this.inspect(service, true));
     }
 
     /** 创建无离线队列和自动重试的有界 Redis 连接，失败时释放并移除记录。 */
@@ -325,32 +326,35 @@ class DependencyCoordinator {
         const attempt = async (name, action) => {
             try { await action(); } catch { failures.push(name); }
         };
-        // 只删除本次收件人的邮件并复查没有残留。
-        if (this.owned.has('mailpit')) await attempt('mail', async () => {
-            const found = await this.mailApi(`/api/v1/search?query=${encodeURIComponent(`to:${this.config.recipient}`)}`);
-            // 提取所属邮件的精确 ID 供定向删除。
-            const ids = found.messages.map((message) => message.ID);
-            if (ids.length) await this.mailApi('/api/v1/messages', {
-                method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ IDs: ids })
+        if (this.owned.has('mailpit'))
+            // 只删除本次收件人的邮件并复查没有残留。
+            await attempt('mail', async () => {
+                const found = await this.mailApi(`/api/v1/search?query=${encodeURIComponent(`to:${this.config.recipient}`)}`);
+                // 提取所属邮件的精确 ID 供定向删除。
+                const ids = found.messages.map((message) => message.ID);
+                if (ids.length) await this.mailApi('/api/v1/messages', {
+                    method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ IDs: ids })
+                });
+                const remaining = await this.mailApi(`/api/v1/search?query=${encodeURIComponent(`to:${this.config.recipient}`)}`);
+                assert.equal(remaining.messages.length, 0);
             });
-            const remaining = await this.mailApi(`/api/v1/search?query=${encodeURIComponent(`to:${this.config.recipient}`)}`);
-            assert.equal(remaining.messages.length, 0);
-        });
-        // 删除本次唯一证明键并确认不存在，不清空其他 Redis 数据。
-        if (this.owned.has('redis')) await attempt('redis', async () => {
-            const client = await this.redis();
-            try {
-                // Only this fixture's exact key is owned, never FLUSHDB or broad scan/delete.
-                await client.del(`${this.config.prefix}proof`);
-                assert.equal(await client.exists(`${this.config.prefix}proof`), 0);
-            } finally { client.disconnect(); }
-        });
-        // 删除本次创建的数据库并复查不存在，然后撤销创建标志。
-        if (this.databaseCreated) await attempt('mysql', async () => {
-            await this.sql(`DROP DATABASE IF EXISTS \`${this.config.database}\`;`);
-            assert.equal(await this.sql(`SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name='${this.config.database}';`), '0');
-            this.databaseCreated = false;
-        });
+        if (this.owned.has('redis'))
+            // 删除本次唯一证明键并确认不存在，不清空其他 Redis 数据。
+            await attempt('redis', async () => {
+                const client = await this.redis();
+                try {
+                    // Only this fixture's exact key is owned, never FLUSHDB or broad scan/delete.
+                    await client.del(`${this.config.prefix}proof`);
+                    assert.equal(await client.exists(`${this.config.prefix}proof`), 0);
+                } finally { client.disconnect(); }
+            });
+        if (this.databaseCreated)
+            // 删除本次创建的数据库并复查不存在，然后撤销创建标志。
+            await attempt('mysql', async () => {
+                await this.sql(`DROP DATABASE IF EXISTS \`${this.config.database}\`;`);
+                assert.equal(await this.sql(`SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name='${this.config.database}';`), '0');
+                this.databaseCreated = false;
+            });
         return failures;
     }
 
@@ -484,9 +488,13 @@ async function runSuite(evidenceRoot) {
         await record('T10-SVC-07', 'stopped SMTP connection failure', async () => {
             await coordinator.lifecycle('mailpit', 'stop');
             const transport = coordinator.smtp();
-            // 要求已停止的 SMTP 连接校验失败。
-            try { await bootstrapStep('mailpit-unavailable-smtp', () => assert.rejects(transport.verify())); }
-            finally { transport.close(); await coordinator.lifecycle('mailpit', 'start'); }
+            try {
+                // 要求已停止的 SMTP 连接校验失败。
+                await bootstrapStep('mailpit-unavailable-smtp', () => assert.rejects(transport.verify()));
+            } finally {
+                transport.close();
+                await coordinator.lifecycle('mailpit', 'start');
+            }
             await bootstrapStep('mailpit-smtp-recovery',
                 // 轮询 SMTP 故障后恢复的 Mailpit 健康状态。
                 () => poll(

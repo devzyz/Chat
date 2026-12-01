@@ -14,8 +14,10 @@ async function startLoopbackServer(handler) {
         server,
         address: '127.0.0.1:0',
         credentials: grpc.ServerCredentials.createInsecure(),
-        // 抑制测试中正常就绪日志。
-        logger: { log() {} }
+        logger: {
+            // 丢弃临时服务的正常就绪日志。
+            log() {}
+        }
     });
     return { server, port };
 }

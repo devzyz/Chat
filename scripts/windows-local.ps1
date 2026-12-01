@@ -775,7 +775,7 @@ function Confirm-TestStructure {
     if ($SkipTestStructureCheck -or $script:testStructureChecked) { return }
     <#
     .SYNOPSIS
-    验证所属测试模块的 README 存在并包含必需说明。
+    检查每个含测试源码的目录是否有 README.md。
     #>
     function Assert-ModuleReadme {
         param([System.IO.FileInfo[]]$TestFiles, [string]$Toolchain)

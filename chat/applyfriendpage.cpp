@@ -61,11 +61,6 @@ void ApplyFriendPage::addNewApply(std::shared_ptr<ApplyInfo> applyInfo) {
         });
 }
 
-/**
- * @brief ApplyFriendPage::paintEvent
- * @param event
- * 重写喷绘
- */
 void ApplyFriendPage::paintEvent(QPaintEvent* event) {
     QStyleOption opt;
     opt.initFrom(this);
@@ -73,10 +68,6 @@ void ApplyFriendPage::paintEvent(QPaintEvent* event) {
     style()->drawPrimitive(QStyle::PE_Widget, &opt, &p, this);
 }
 
-/**
- * @brief ApplyFriendPage::loadApplyList
- * 加载初始好友申请信息
- */
 void ApplyFriendPage::loadApplyList() {
     std::vector<std::shared_ptr<ApplyInfo>> apply_list;
     UserMgr::instance()->appendFriendApplicationsTo(apply_list);

@@ -11,13 +11,6 @@ StateWidget::StateWidget(QWidget* parent) : QWidget(parent), _curState(ClickLabe
     addRedPoint();
 }
 
-/**
- * @brief StateWidget::setState
- * @param leave
- * @param hover
- * @param select
- * 初始化不同状态名称，通过其控制qss样式表
- */
 void StateWidget::setState(QString leave, QString hover, QString select) {
     _leave = leave;
     _hover = hover;
@@ -26,19 +19,10 @@ void StateWidget::setState(QString leave, QString hover, QString select) {
     repolish(this);
 }
 
-/**
- * @brief StateWidget::getCurState
- * @return
- * 获取当前的statewidget状态
- */
 ClickLabelState StateWidget::getCurState() {
     return _curState;
 }
 
-/**
- * @brief StateWidget::clearState
- * 清空当前的状态为关闭状态
- */
 void StateWidget::clearState() {
     _curState = ClickLabelState::Normal;
     setProperty("state", _leave);
@@ -46,11 +30,6 @@ void StateWidget::clearState() {
     update();
 }
 
-/**
- * @brief StateWidget::setSelected
- * @param bselected
- * 设置StateWidget是否是选中状态
- */
 void StateWidget::setSelected(bool bselected) {
     if (bselected) {
         _curState = ClickLabelState::Selected;
@@ -66,10 +45,6 @@ void StateWidget::setSelected(bool bselected) {
     update();
 }
 
-/**
- * @brief StateWidget::addRedPoint
- * 给StateWidget添加一个红点
- */
 void StateWidget::addRedPoint() {
     // 添加红点
     _red_point = new QLabel();
@@ -96,21 +71,11 @@ void StateWidget::paintEvent(QPaintEvent* event) {
     style()->drawPrimitive(QStyle::PE_Widget, &opt, &p, this);
 }
 
-/**
- * @brief StateWidget::mousePressEvent
- * @param event
- * 重写鼠标左键按压事件，如果左键按压后为普通模式，则转换为选中模式
- */
 void StateWidget::mousePressEvent(QMouseEvent* event) {
     _activation.press(this, event);
     QWidget::mousePressEvent(event);
 }
 
-/**
- * @brief StateWidget::mouseReleaseEvent
- * @param event
- * 左键按压后的释放事件
- */
 void StateWidget::mouseReleaseEvent(QMouseEvent* event) {
     if (_activation.release(this, event)) {
         setSelected(true);
@@ -119,11 +84,6 @@ void StateWidget::mouseReleaseEvent(QMouseEvent* event) {
     QWidget::mouseReleaseEvent(event);
 }
 
-/**
- * @brief StateWidget::enterEvent
- * @param event
- * 鼠标移入事件
- */
 void StateWidget::enterEvent(QEnterEvent* event) {
     if (_curState == ClickLabelState::Normal) {
         setProperty("state", _hover);
@@ -132,11 +92,6 @@ void StateWidget::enterEvent(QEnterEvent* event) {
     }
 }
 
-/**
- * @brief StateWidget::leaveEvent
- * @param event
- * 鼠标移出事件
- */
 void StateWidget::leaveEvent(QEvent* event) {
     if (_curState == ClickLabelState::Normal) {
         setProperty("state", _leave);

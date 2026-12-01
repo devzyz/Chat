@@ -410,6 +410,7 @@ TEST(LogicDispatcherTests, DatabaseCapacityRejectsWithoutWritingAndDrainsFailure
                     ++writes;
                     return {};
                 },
+                // 记录已受理任务抛错后的通知次数。
                 [&] {
                     ++failures;
                 });

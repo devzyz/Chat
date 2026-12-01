@@ -10,23 +10,14 @@ ApplyFriendItem::ApplyFriendItem(QWidget* parent) : ListItemBase(parent), ui(new
     ui->apply_friend_add_friend_btn->setState("normal", "hover", "press");
     ui->apply_friend_add_friend_btn->hide();
 
-    // 当点击添加后，发送认证成功信号
-    connect(ui->apply_friend_add_friend_btn, &ClickedBtn::clicked, this,
-        /** @brief 将审批按钮点击转换为当前申请的审批通知。 */
-        [this]() {
-            emit this->friendApprovalRequested(_apply_info);
-        });
+    // 点击只打开审批入口，结果由后续好友目录更新。
+    connect(ui->apply_friend_add_friend_btn, &ClickedBtn::clicked, this, [this]() {
+        emit this->friendApprovalRequested(_apply_info);
+    });
 }
 
-/**
- * @brief ApplyFriendItem::setInfo
- * @param apply_info
- * 设置item的属性
- */
 void ApplyFriendItem::setInfo(std::shared_ptr<ApplyInfo> apply_info) {
     _apply_info = apply_info;
-    // 加载图片
-
     // 设置图片大小以及自动缩放
     UserMgr::instance()->bindAvatar(ui->apply_friend_head_label, _apply_info->_apply_uid, _apply_info->_apply_icon);
     ui->apply_friend_head_label->setScaledContents(true);
@@ -36,16 +27,9 @@ void ApplyFriendItem::setInfo(std::shared_ptr<ApplyInfo> apply_info) {
     // 添加请求信息
     ui->apply_friend_user_chat_label->setText(_apply_info->_description);
 
-    // 根据是否已添加来判断是否显示已添加按钮
     showAddBtn(!_apply_info->_status);
 }
 
-/**
- * @brief ApplyFriendItem::showAddBtn
- * @param bshow
- * 是否显示添加按钮
- * 当点击添加按钮后，将其隐藏，将已添加的label显示
- */
 void ApplyFriendItem::showAddBtn(bool bshow) {
     if (bshow) {
         ui->apply_friend_add_friend_btn->show();

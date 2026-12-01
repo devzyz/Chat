@@ -34,11 +34,14 @@ class Messages {
     async send(sender, chatId, receivers, epoch, wait = true) {
         const uuid = randomUUID();
         let resolve;
-        // 保存此消息的全部接收完成回调。
+        // 最后一名目标接收者观察到消息时，observe 会完成这个等待。
         const visible = new Promise(done => { resolve = done; });
-        // 取接收者身份。
-        const entry = { sender: sender.uid, targets: new Set(receivers.map(client => client.uid)),
-            observed: new Set(), ids: new Set(), start: performance.now(), resolve };
+        const entry = {
+            sender: sender.uid,
+            // 按账号记录需要观察到这条消息的接收者。
+            targets: new Set(receivers.map(client => client.uid)),
+            observed: new Set(), ids: new Set(), start: performance.now(), resolve
+        };
         this.entries.set(uuid, entry);
         const fields = { from_uid: sender.uid, to_uid: epoch ? 0 : receivers[0].uid, chat_id: chatId,
             text_array: [{ msg_uuid: uuid, msg_content: text }] };
@@ -130,8 +133,11 @@ async function prepare(env, clients) {
     for (let start = 0; start < clients.length; start += 20) {
         const members = clients.slice(start, start + 20); assert.equal(members.length, 20);
         for (const member of members.slice(1)) await pair(members[0], member);
-        // 取邀请用户。
-        const group = await members[0].correlated(1034, { name: `perf-${start}`, members: members.slice(1).map(value => value.uid) });
+        const group = await members[0].correlated(1034, {
+            name: `perf-${start}`,
+            // 建群请求只列受邀账号，首位成员是发起人。
+            members: members.slice(1).map(value => value.uid)
+        });
         const epochs = [];
         for (const member of members) {
             const info = await member.correlated(1036, { chat_id: group.chat_id, after_uid: 0 });

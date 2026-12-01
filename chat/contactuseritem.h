@@ -9,10 +9,7 @@ namespace Ui {
 class ContactUserItem;
 }
 
-/**
- * @brief The ContactUserItem class
- * 联系连列表的自定义QListWidgetItem
- */
+// 在联系人列表中展示好友资料或“新的朋友”入口。
 class ContactUserItem : public ListItemBase {
     Q_OBJECT
 public:
@@ -20,30 +17,17 @@ public:
     explicit ContactUserItem(QWidget* parent = nullptr);
     /** @brief 释放本对象持有的界面或运行资源，Qt 子对象按所有权关系清理。 */
     ~ContactUserItem();
-    /**
-     * @brief sizeHint
-     * @return
-     * 用于返回给QListWidgetItem，确定其的大小
-     */
+    // 返回联系人列表用于排列此条目的建议尺寸。
     QSize sizeHint() const override;
-    // 添加好友后，设置好友信息
-    /** @brief 添加好友后，设置好友信息。 */
+    // 将好友审批资料转换为条目持有的用户资料，优先显示备注名。
     void setInfo(std::shared_ptr<AuthInfo> auth_info);
-    /**
-     * @brief setInfo
-     * 设置当前item的信息
-     */
+    // 用指定的 UID、名称和头像构造“新的朋友”入口的展示资料。
     void setInfo(int uid, QString name, QString icon);
-    // 设置当前item的信息
-    /** @brief 设置当前item的信息。 */
+    // 绑定已有好友资料，按当前备注名和头像刷新条目。
     void setInfo(std::shared_ptr<UserInfo>);
-    /**
-     * @brief showRedPoint
-     * 显示当前item的红点
-     */
+    // 切换条目上好友申请红点的可见性。
     void showRedPoint(bool show = false);
-    // 获取当前item的信息
-    /** @brief 获取当前item的信息。 */
+    // 返回条目当前持有的共享用户资料。
     std::shared_ptr<UserInfo> getFriendInfo();
 
 private:

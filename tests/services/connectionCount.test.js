@@ -24,17 +24,19 @@ test('connection count waits for a production refresh while keeping both control
             return { status: 'snapshot' };
         }
     }));
-    // 提供按虚拟发布周期更新连接数的 Redis 替身。
-    const coordinator = { redis: async () => ({
-        // 核对实例键并在发布周期到达后返回目标计数。
-        hget: async (key, name) => {
-            assert.equal(key, 'logincount');
-            assert.equal(name, 'owned-server');
-            return now >= 60000 ? '1' : '0';
-        },
-        // 记录 Redis 连接已经释放。
-        disconnect: () => { disconnected = true; }
-    }) };
+    const coordinator = {
+        // 提供按虚拟发布周期更新连接数的 Redis 替身。
+        redis: async () => ({
+            // 核对实例键并在发布周期到达后返回目标计数。
+            hget: async (key, name) => {
+                assert.equal(key, 'logincount');
+                assert.equal(name, 'owned-server');
+                return now >= 60000 ? '1' : '0';
+            },
+            // 记录 Redis 连接已经释放。
+            disconnect: () => { disconnected = true; }
+        })
+    };
     let outcome;
     const pending = waitForConnectionCount(coordinator, 'owned-server', 1, controls)
         .then(
@@ -77,13 +79,17 @@ test('connection publication cancellation releases Redis before the refresh dead
     const { waitForConnectionCount } = require('./connectionCount');
     const controller = new AbortController(); let disconnected = false;
     controller.abort(new Error('cancelled'));
-    // 提供独立查询连接。
-    const coordinator = { async redis() { return {
-        // 取消时不应查询生产计数。
-        async hget() { throw new Error('unexpected-query'); },
-        // 记录释放结果。
-        disconnect() { disconnected = true; }
-    }; } };
+    const coordinator = {
+        // 提供独立查询连接。
+        async redis() {
+            return {
+                // 取消时不应查询生产计数。
+                async hget() { throw new Error('unexpected-query'); },
+                // 记录释放结果。
+                disconnect() { disconnected = true; }
+            };
+        }
+    };
     await assert.rejects(waitForConnectionCount(coordinator, 'owned-server', 1, [], controller.signal), /cancelled/);
     assert.equal(disconnected, true);
 });

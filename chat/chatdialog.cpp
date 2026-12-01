@@ -307,14 +307,6 @@ void ChatDialog::loadChatUserList() {
     UserMgr::instance()->messages()->loadConversationSummaries();
 }
 
-/**
- * @brief ChatDialog::eventFilter
- * @param watched
- * @param event
- * @return
- * 事件过滤器，实现当处于search状态，并且点击非search list区域时
- * 将search列表切换为上一次显示的列表，并清空搜索框
- */
 bool ChatDialog::eventFilter(QObject* watched, QEvent* event) {
     if (watched == this && event->type() == QEvent::WindowActivate && _cur_chat_id > 0) {
         UserMgr::instance()->messages()->loadHistory(_cur_chat_id);
@@ -327,11 +319,6 @@ bool ChatDialog::eventFilter(QObject* watched, QEvent* event) {
     return QDialog::eventFilter(watched, event);
 }
 
-/**
- * @brief ChatDialog::showSearch
- * @param bsearch
- * 下方有三种形式，聊天列表，搜索列表，联系人列表
- */
 void ChatDialog::showSearch(bool bsearch) {
     if (!bsearch) ui->search_list->cancelSearch();
     if (bsearch) {
@@ -352,17 +339,10 @@ void ChatDialog::showSearch(bool bsearch) {
     }
 }
 
-/**
- * @brief ChatDialog::addLabelGroup
- * @param label
- * 用一个列表存储左侧在同一个组里的StateWdiget组件
- * 因为右边的显示区域只会显示一个
- */
 void ChatDialog::addLabelGroup(StateWidget* label) {
     _label_list.push_back(label);
 }
 
-// 清除其他stateWidget的选中状态，为了保持只有一个被选中
 void ChatDialog::clearLabelState(StateWidget* label) {
     for (auto& ele : _label_list) {
         if (ele == label) {
@@ -372,11 +352,6 @@ void ChatDialog::clearLabelState(StateWidget* label) {
     }
 }
 
-/**
- * @brief ChatDialog::handleGlobalMousePress
- * @param event
- * 为了处理，当正处在搜索页面的时候，点击其他位置，可以关闭搜索的窗口
- */
 void ChatDialog::handleGlobalMousePress(QMouseEvent* event) {
     // 如果不是搜索模式，则直接返回
     if (_mode != ChatUIMode::SearchMode) {
@@ -394,18 +369,10 @@ void ChatDialog::handleGlobalMousePress(QMouseEvent* event) {
     }
 }
 
-/**
- * @brief ChatDialog::slot_loading_chat_user
- * 加載更多用戶聊天列表
- */
 void ChatDialog::loadingChatList() {
     loadChatUserList();
 }
 
-/**
- * @brief ChatDialog::slot_side_chat
- * 点击左侧聊天后，列表切换到聊天记录列表
- */
 void ChatDialog::midlistToChatList() {
     SPDLOG_DEBUG("chat navigation selected");
     // 传入聊天StateWidget
@@ -417,10 +384,6 @@ void ChatDialog::midlistToChatList() {
     showSearch(false);
 }
 
-/**
- * @brief ChatDialog::slot_side_user
- * 点击左侧联系人后，列表切换到联系人列表
- */
 void ChatDialog::midlistToUserList() {
     SPDLOG_DEBUG("contacts navigation selected");
     clearLabelState(ui->side_user_label);
@@ -438,20 +401,11 @@ void ChatDialog::searchEditTextChanged(const QString& str) {
     }
 }
 
-/**
- * @brief ChatDialog::slot_switch_apply_friend_page
- * 切换到好友申请列表
- */
 void ChatDialog::switchApplyFriendListPage() {
     SPDLOG_DEBUG("switching to friend application page");
     ui->stackedWidget->setCurrentWidget(ui->apply_friend_page);
 }
 
-/**
- * @brief ChatDialog::addNewChat
- * @param chat_info
- * 添加新的会话到聊天列表中
- */
 void ChatDialog::addNewChat(std::shared_ptr<ChatInfo> chat_info) {
     // 创建自定义的ChatUserWidget
     auto* chat_user_item = new ChatUserItem();

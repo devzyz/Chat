@@ -65,8 +65,8 @@ TEST(SessionComponentTests, ConcurrentCloseIsIdempotent) {
     Harness h;
     auto session = h.Create();
     std::vector<std::thread> threads;
-    // 并发请求关闭同一会话。
     for (int i = 0; i < 8; ++i)
+        // 并发请求关闭同一会话。
         threads.emplace_back([session] {
             session->Close();
         });

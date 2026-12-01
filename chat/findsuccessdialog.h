@@ -9,10 +9,7 @@ namespace Ui {
 class FindSuccessDialog;
 }
 
-/**
- * @brief The FindSuccessDialog class
- * 搜索添加好友成功后的弹出框
- */
+// 展示搜索命中的非好友用户，并提供发送好友申请的入口。
 class FindSuccessDialog : public QDialog {
     Q_OBJECT
 public:

@@ -5,14 +5,14 @@ metadata; reports are split by Level.
 
 | Directory | Domain | Level | Coverage |
 | --- | --- | --- | --- |
-| `protocol` | Foundation | Unit | Error constants and generated service descriptors. |
-| `handler` | Business | Unit | Injected Redis/SMTP/UUID/logger behavior and log redaction. |
-| `startup/startup-unit.test.js` | Architecture | Unit | Bind/start transitions through a fake server. |
-| `config` | Foundation | Integration | Configuration loading in isolated child processes. |
-| `rpc` | Architecture | Integration | Real dynamic-loopback gRPC registration and routing. |
-| `startup/startup-integration.test.js` | Architecture | Integration | Direct-process bind failure on an occupied loopback port. |
-| `smtp` | Foundation | Unit / Integration | SMTP config/results/deadline and real loopback faults; hosted Mailpit owns delivery evidence. |
-| `redis` | Foundation | Unit / Integration | Lazy client, atomic TTL, finite failure/close; hosted Redis owns real data/restart evidence. |
+| [protocol](protocol/README.md) | Foundation | Unit | Error constants and service descriptors loaded from the canonical proto. |
+| [handler](handler/README.md) | Business | Unit | Injected Redis/SMTP/UUID/logger behavior and log redaction. |
+| [startup](startup/README.md) | Architecture | Unit / Integration | Bind/start transitions through a fake server and direct-process bind failure on an occupied loopback port. |
+| [config](config/README.md) | Foundation | Integration | Configuration loading in isolated child processes. |
+| [rpc](rpc/README.md) | Architecture | Integration | Real dynamic-loopback gRPC registration and routing. |
+| [smtp](smtp/README.md) | Foundation | Unit / Integration | SMTP config/results/deadline and real loopback faults. Hosted Mailpit covers delivery. |
+| [redis](redis/README.md) | Foundation | Unit / Integration | Lazy client, atomic TTL and bounded shutdown. Hosted Redis covers data and restart behavior. |
+| [tls](tls/README.md) | Architecture | Integration | Real loopback TLS, certificate checks, backpressure and bind-failure cleanup. |
 
 From `VarifyServer`, run `npm run test:unit`, `npm run test:integration`, or
 `npm test`. The repository entry point is `RunVarifyTests`. CI writes
@@ -26,6 +26,4 @@ The normal runner registry owns the report counts.
 Redis 单元及真实服务合同覆盖 `SET EX NX` 不覆盖已有验证码。默认监听收敛到 loopback。
 
 `handler` also checks independent registration/reset keys, cooling and consumption namespaces,
-and invalid purpose inputs. `tls` tests real TLS on all client channels, unknown CA and hostname
-rejection, complete large responses under backpressure, bounded cleanup and bind-failure rollback.
-Certificates are generated in an owned temporary directory and are never installed as trusted roots.
+and invalid purpose inputs. TLS certificates are generated in a test-owned temporary directory.

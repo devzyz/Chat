@@ -16,16 +16,12 @@ ChatUserItem::~ChatUserItem() {
     delete ui;
 }
 
-// 设置ChatInfo
-/** @brief 绑定会话数据并刷新昵称、头像及最近消息。 */
 void ChatUserItem::setChatInfo(std::shared_ptr<ChatInfo> chat_info) {
     _chat_info = chat_info;
 
     if (chat_info->getChatType() == ChatType::PRIVATE) {
         // 获取到当前用户的信息
         auto info = UserMgr::instance()->friendById(chat_info->getUid());
-
-        // 加载head路径下的头像图片
 
         // 将图片缩放为icon_label的大小，并显示
         UserMgr::instance()->bindAvatar(ui->icon_label, chat_info->getUid(),
@@ -53,20 +49,10 @@ void ChatUserItem::setChatInfo(std::shared_ptr<ChatInfo> chat_info) {
     }
 }
 
-/**
- * @brief ChatUserItem::sizeHint
- * @return
- * 返回默认尺寸大小
- */
 QSize ChatUserItem::sizeHint() const {
     return QSize(250, 70);
 }
 
-/**
- * @brief ChatUserItem::getChatInfo
- * @return
- * 获取当前item对应的ChatInfo信息
- */
 std::shared_ptr<ChatInfo> ChatUserItem::getChatInfo() {
     return _chat_info;
 }
@@ -78,7 +64,6 @@ void ChatUserItem::setSummary(const QString& text, qint64 sentAt) {
         sentAt <= 0 ? QString() : time.toString(time.date() == QDate::currentDate() ? "HH:mm" : "yyyy-MM-dd HH:mm"));
 }
 
-// 根据_new_msg_count来判断是否显示新消息提醒
 void ChatUserItem::showNewMsgTip() {
     ui->new_msg_count_label->setText(QString::number(_new_msg_count));
     if (_new_msg_count > 0) {

@@ -6,7 +6,7 @@
 ## 1. 分支与运行时机
 
 默认分支为 develop；功能分支通过 PR 合入 develop，再通过 PR 合入 master。
-入口为 `.github/workflows/ci.yml`，Windows、Linux、Release 文件作为 reusable workflow，不再分别触发重复运行。
+分支回归由 `.github/workflows/ci.yml` 调用 Windows 和 Linux 工作流。正式标签发布与手动演练由独立的 [Release 工作流](../.github/workflows/release.yml) 触发。
 
 | 事件 | 必需验证 | 发布 |
 | --- | --- | --- |
@@ -151,7 +151,7 @@ quick 保留所有 Windows 测试及报告上传，不生成或上传应用 ZIP�
 
 | ID 与类别 | develop 纯文档 | 普通 quick | full（含 master push） | 手动 performance | 首要证据 |
 | --- | --- | --- | --- | --- | --- |
-| 01 静态与 CI 自检 | Windows 静态检查 | 同左 | 同左，master 事件另查版本冲突 | 性能框架与策略合同 | 规范、工作流、清单或注册检查器的诊断 |
+| 01 静态与 CI 自检 | Windows 静态检查 | 同左 | 同左，master PR 另核对标题中的 `VERSION` 版本 | 性能框架与策略合同 | 规范、工作流、清单或注册检查器的诊断 |
 | 02 构建基础设施与复用 | 缓存和工具脚本自检 | Windows 工具链与依赖恢复 | 双平台恢复，周检刷新 Windows 工具链 | Linux 专项恢复 | 工具链、ABI、实际复用包数和运行包来源 SHA |
 | 03 平台构建 | CMake 配置合同 | Windows Release | Windows 与 Linux 原生目标，另查无 Qt 的服务端构建 | 专项运行包 | 对应平台、目标和配置的编译、链接、就绪记录 |
 | 04 组件与协议回归 | — | Windows Server、Qt、Varify；Server 作业另跑临时 PG | 含普通 quick 的模块回归 | — | 模块 JUnit；PG 迁移和原生存储另产出 `postgresql_native.xml`，在 04 Server 摘要展示 |

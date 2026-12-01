@@ -24,10 +24,14 @@ test('SMTP no-auth options and delivery result omit provider details', async () 
         assert.equal(options.logger, false);
         assert.equal(options.debug, false);
         assert.equal(options.socketTimeout, 100);
-        // 模拟收件人被接受并携带不应公开的响应细节。
-        return { sendMail(mail, callback) { callback(null, { accepted: [mail.to], response: 'private detail' }); },
+        return {
+            // 模拟收件人被接受并携带不应公开的响应细节。
+            sendMail(mail, callback) {
+                callback(null, { accepted: [mail.to], response: 'private detail' });
+            },
             // 提供无外部资源的关闭接口。
-            close() {} };
+            close() {}
+        };
     });
     assert.deepEqual(await adapter.sendMail(message), { status: 'Delivered' });
 });
@@ -36,14 +40,15 @@ test('SMTP no-auth options and delivery result omit provider details', async () 
 test('SMTP error classification never exposes server content', async () => {
     for (const [error, status] of [[{ responseCode: 550 }, 'Rejected'], [{ code: 'ECONNRESET' }, 'Unavailable'],
         [{ code: 'ETIMEDOUT' }, 'DeadlineExceeded'], [{ code: 'EAUTH' }, 'Rejected']]) {
-        const adapter = createSmtpAdapter(config,
-            // 创建返回敏感诊断的发送失败替身。
-            () => ({
+        // 创建返回敏感诊断的发送失败替身。
+        const adapter = createSmtpAdapter(config, () => ({
             // 通过回调注入指定 SMTP 错误及测试敏感内容。
             sendMail(mail, done) {
-            done({ ...error, message: 'synthetic-secret', response: 'synthetic-body' });
-        // 提供无外部资源的关闭接口。
-        }, close() {} }));
+                done({ ...error, message: 'synthetic-secret', response: 'synthetic-body' });
+            },
+            // 提供无外部资源的关闭接口。
+            close() {}
+        }));
         assert.deepEqual(await adapter.sendMail(message), { status });
     }
 });

@@ -77,8 +77,8 @@ LogicDispatcher::Completion LogicSystem::ReplyAndNotify(std::shared_ptr<CSession
 
 LogicSystem::LogicSystem(std::shared_ptr<UserSessionDirectory> directory, std::shared_ptr<UserPresenceStore> presence,
     std::shared_ptr<DependencyExecutor> dependencies)
-    // 把队列消息路由到已登记业务处理器。
     : LogicDispatcher(
+          // 把队列消息路由到已登记的业务处理器。
           [this](const LogicMessage& message) {
               return Dispatch(message);
           },

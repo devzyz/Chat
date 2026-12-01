@@ -41,8 +41,9 @@ test('TLS gateway protects all client channels and rejects invalid certificates 
     const peers = new Set();
     // 登记测试上游并回显所有字节。
     const echo = net.createServer(socket => {
+        peers.add(socket);
         // 释放已关闭测试连接的跟踪引用。
-        peers.add(socket); socket.once('close', () => peers.delete(socket));
+        socket.once('close', () => peers.delete(socket));
         // 预期测试断开无需额外报告。
         socket.on('error', () => {});
         // 模拟 HTTP 上游写完大响应后立即正常关闭。
@@ -63,10 +64,14 @@ test('TLS gateway protects all client channels and rejects invalid certificates 
             server => new Promise(
             // 等待监听关闭。
             resolve => server.close(resolve))));
-        // 为三类通道创建独立入口配置。
-        const config = { cert: 'cert.pem', key: 'key.pem', listeners: ['gate', 'resource', 'chat-01'].map((name, i) => ({
-            name, host: '127.0.0.1', port: ports[i], targetHost: '127.0.0.1', targetPort
-        })) };
+        const config = {
+            cert: 'cert.pem',
+            key: 'key.pem',
+            // 每个通道使用自己的预留端口，共用同一回显上游。
+            listeners: ['gate', 'resource', 'chat-01'].map((name, i) => ({
+                name, host: '127.0.0.1', port: ports[i], targetHost: '127.0.0.1', targetPort
+            }))
+        };
         const invalid = structuredClone(config); invalid.listeners[0].targetHost = '192.0.2.1';
         // 远程明文上游必须拒绝。
         assert.throws(() => validate(invalid), /listener/);
@@ -125,13 +130,16 @@ test('TLS gateway protects all client channels and rejects invalid certificates 
             const probe = net.createServer(); await listen(probe, ports[0]);
             // 释放回滚检查监听。
             await new Promise(resolve => probe.close(resolve));
-        // 释放测试主动占用的冲突端口。
-        } finally { await new Promise(resolve => occupied.close(resolve)); }
+        } finally {
+            // 释放测试主动占用的冲突端口。
+            await new Promise(resolve => occupied.close(resolve));
+        }
     } finally {
         if (gateway) await gateway.close();
         for (const peer of peers) peer.destroy();
-        // 释放测试上游监听。
-        if (echo.listening) await new Promise(resolve => echo.close(resolve));
+        if (echo.listening)
+            // 等待上游监听关闭后再清理临时证书目录。
+            await new Promise(resolve => echo.close(resolve));
         const owned = path.resolve(root);
         assert.equal(path.dirname(owned), path.resolve(os.tmpdir()));
         assert.ok(path.basename(owned).startsWith('chat-tls-contract-'));

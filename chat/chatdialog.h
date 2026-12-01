@@ -47,14 +47,11 @@ private:
     void openCreateGroup();
     /** @brief 切换搜索结果列表与常规列表的可见状态。 */
     void showSearch(bool bsearch = false);
-    // 将stateWidget添加到_label_list组内
-    /** @brief 将stateWidget添加到_label_list组内。 */
+    // 将侧栏入口加入同一选择组。
     void addLabelGroup(StateWidget* label);
-    // 清空组内元素
-    /** @brief 清空组内元素。 */
+    // 清除组内其他入口的选中状态。
     void clearLabelState(StateWidget* label);
-    // 处理全局的点击，当在搜索界面，点击其他位置时，退出搜索界面，返回到上一次显示的界面
-    /** @brief 处理全局的点击，当在搜索界面，点击其他位置时，退出搜索界面，返回到上一次显示的界面。 */
+    // 搜索列表外的点击清空搜索框，恢复上一次显示的列表。
     void handleGlobalMousePress(QMouseEvent* event);
     /** @brief 按对方 UID 选中会话项，未指定时选中首项。 */
     void setSelectChatItem(int uid = 0);
@@ -88,21 +85,16 @@ private:
     // 现在正在聊天的chat_id
     int _cur_chat_id;
 
-    // 心跳定时器
 private slots:
-    // 加载更多聊天列表
-    /** @brief 加载更多聊天列表。 */
+    // 列表滚动到底部时请求下一页本地会话。
     void loadingChatList();
-    // 切换到聊天
-    /** @brief 切换到聊天。 */
+    // 选中聊天入口，展示会话列表和聊天页。
     void midlistToChatList();
-    // 切换到联系人
-    /** @brief 切换到联系人。 */
+    // 选中联系人入口，清除入口提醒并展示联系人列表与好友申请页。
     void midlistToUserList();
     /** @brief 根据搜索输入变化更新搜索列表显示状态。 */
     void searchEditTextChanged(const QString& str);
-    // 切换到添加新朋友界面
-    /** @brief 切换到添加新朋友界面。 */
+    // 在右侧打开收到的好友申请列表。
     void switchApplyFriendListPage();
 
     /** @brief 从搜索结果打开已有私聊，必要时请求创建会话。 */

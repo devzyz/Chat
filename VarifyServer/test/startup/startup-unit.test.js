@@ -23,8 +23,12 @@ test('bind failure rejects startup and never starts the server', async (t) => {
     });
     process.env.CHAT_VARIFY_BIND_ADDRESS = '127.0.0.1:65536';
     let binds = 0;
-    // 记录绑定尝试次数，验证非法配置未触及服务。
-    await assert.rejects(main({ server: { bindAsync() { binds += 1; } } }), /Invalid CHAT_VARIFY_BIND_ADDRESS/);
+    await assert.rejects(main({
+        server: {
+            // 记录绑定尝试次数，验证地址校验先于监听。
+            bindAsync() { binds += 1; }
+        }
+    }), /Invalid CHAT_VARIFY_BIND_ADDRESS/);
     assert.equal(binds, 0);
     let starts = 0;
     const server = {

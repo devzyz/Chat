@@ -74,10 +74,9 @@ weekly and manual full runs always build. See [CI governance](tests/CI-GOVERNANC
    production dependency tree, and packages JavaScript, JSON, Node and
    `node_modules` as `VarifyServer.zip`; release assembly adds the sibling proto directory.
 
-Application staging, ZIP creation and application-artifact upload run only for master PR/push,
-weekly and manual full runs. Develop PR/push still compile and test every existing lane and
-upload their test reports. The static job validates test registration once; its dependent
-test entries use the CI-only `-SkipTestStructureCheck` switch. Local entries retain the check,
+The full CI mode and the Release workflow stage and upload application ZIPs.
+Ordinary develop changes build and upload Windows test reports. The static job validates test registration
+once. Its dependent test entries use the CI-only `-SkipTestStructureCheck` switch. Local entries retain the check,
 and `RunAllTests` reuses its first successful check within the same process.
 
 GitHub Actions run `31803503805` proved that the server job can restore and
@@ -106,9 +105,10 @@ is not performance evidence. See [cache regression](tests/build/README.md#ci-bin
 
 Ordinary CI uses the latest Windows-validated weekly toolchain record,
 with the committed `scripts/ci/windows-toolchain.json` as the initial bootstrap.
-Weekly CI cold-builds on both platforms, tests the latest stable Windows
-PowerShell/CMake/Ninja and runner-provided MSVC 2022/SDK, then publishes the record
-only after all Windows jobs pass. Linux failures still block full regression and
+Weekly CI cold-builds the Windows dependencies and tests the latest stable Windows
+PowerShell/CMake/Ninja and runner-provided MSVC 2022/SDK. The next ordinary run selects
+that toolchain once all four Windows jobs have passed. Linux reuses its dependency cache
+unless a manual run requests `cold_linux=true`. Linux failures still block full regression and
 release, but do not invalidate successful Windows toolchain validation. Weekly runs
 also retain a digest-verified MSVC/SDK snapshot; ordinary runs restore that exact
 toolchain on the disposable runner before dependency installation and cache reuse.
@@ -125,22 +125,15 @@ which is always recreated by `npm ci`.
 
 ## CI triggers and automatic release
 
-The entry point is `.github/workflows/ci.yml`. The Windows workflow is reusable and retains
-all existing unit, component, loopback/process and build checks on develop PR/push.
-Master PR/push, weekly Monday 03:17 Asia/Shanghai, and manual runs add the reusable Linux full suite.
-Weekly runs use the default branch, which must be develop.
+Branch CI runs the Windows checks described above. Master PRs and pushes, the weekly
+develop run, and manual full runs also run the Linux suite. See the
+[CI event and required-check matrix](tests/CI-GOVERNANCE.md#1-分支与运行时机).
 
-Required checks: develop uses `Regression checks`; master also uses `Full regression checks`.
-Switch repository protection only after the new checks have appeared and passed.
-Master push revalidates the merge SHA and then calls the release workflow without human approval.
-Update `VERSION` (x.x.x) before merging master. The release assembles the same run's Windows
-ZIPs, downloads the resulting package onto a fresh Windows runner for startup smoke, and
-publishes those same bytes. No second application build, owner receipt or permanent version
-reservation is involved. Published versions cannot be overwritten; unpublished failures can retry.
-
-Server packages include the MSVC redistributable; Varify includes Node. The combined ZIP places
-proto beside VarifyServer, adds schema migrations and replaces runtime configurations with
-blank templates. See [release commands and boundaries](tests/release/contracts/README.md).
+Creating a stable `vX.Y.Z` tag starts the separate Release workflow. It assembles
+and smoke-tests Windows and Linux client and server packages for the tagged commit,
+publishes all four, then updates the rolling Windows client and Linux server downloads.
+Use the workflow's manual rehearsal to validate the packages before publication.
+See the [release commands, package names and checks](tests/release/contracts/README.md).
 
 ## Environment
 
@@ -181,40 +174,27 @@ PowerShell process without displaying values:
 
 ## Commands
 
-Run all commands from the repository root:
+Run these commands from the repository root with installed dependencies.
+For the protected local vcpkg paths and the procedure for a missing dependency, see
+[DG-25](tests/CI-GOVERNANCE.md#101-本机-vcpkg-不可变门禁dg-25).
 
     # Verify tool discovery and pinned versions without restoring dependencies.
     .\scripts\windows-local.ps1 -Task Check
-
-    # Restore the root manifest into vcpkg_installed\x64-windows-chat.
-    .\scripts\windows-local.ps1 -Task RestoreServers
 
     # Build the three C++ service executables.
     .\scripts\windows-local.ps1 -Task BuildServers -Configuration Debug
     .\scripts\windows-local.ps1 -Task BuildServers -Configuration Release
 
-    # CI-equivalent Release-only dependency layout (normally used on a clean tree).
-    .\scripts\windows-local.ps1 -Task RestoreServers `
-      -ServerTriplet x64-windows-chat-release `
-      -ServerHostTriplet x64-windows-chat-release
-    .\scripts\windows-local.ps1 -Task BuildServers -Configuration Release `
-      -ServerTriplet x64-windows-chat-release `
-      -ServerHostTriplet x64-windows-chat-release
-
     # Configure and build the Qt client.
     .\scripts\windows-local.ps1 -Task BuildClient -Configuration Debug
     .\scripts\windows-local.ps1 -Task BuildClient -Configuration Release
 
-    # Run the client model tests after each configuration.
+    # Run the registered Qt tests in either existing build directory.
     ctest --test-dir .\build\windows-client\Debug --output-on-failure
     ctest --test-dir .\build\windows-client\Release --output-on-failure
 
-    # Recreate VarifyServer dependencies from package-lock.json.
-    .\scripts\windows-local.ps1 -Task RestoreVarify
-
-    # Run each phase-one behavior test group.
+    # Check registration and run each test group.
     .\scripts\windows-local.ps1 -Task CheckTestStructure
-    .\scripts\windows-local.ps1 -Task CheckTestReports
     .\scripts\windows-local.ps1 -Task RunScriptTests
     # Startup integration tests create a disposable PostgreSQL cluster and run the checked-in migrations.
     # If the tools are outside PATH, set CHAT_PG_BIN to their absolute directory instead.
@@ -223,11 +203,12 @@ Run all commands from the repository root:
     .\scripts\windows-local.ps1 -Task RunClientTests -Configuration Release
     .\scripts\windows-local.ps1 -Task RunVarifyTests
 
-    # Run all four test groups with the configured toolchains and restored dependencies.
-    .\scripts\windows-local.ps1 -Task RunAllTests -Configuration Release
+    # Audit the reports produced by all four groups.
+    .\scripts\windows-local.ps1 -Task CheckTestReports
 
-    # Run all of the above in order.
-    .\scripts\windows-local.ps1 -Task BuildAll -Configuration Debug
+To run all four groups and audit their reports in a single command:
+
+    .\scripts\windows-local.ps1 -Task RunAllTests -Configuration Release
 
 Test reports are grouped by execution Level rather than by source directory:
 
@@ -315,41 +296,19 @@ If PowerShell script execution is disabled, use a process-scoped policy:
 
     powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\windows-local.ps1 -Task Check
 
-RestoreServers and RestoreVarify may access the network when their local
-caches do not contain the locked dependencies.
+## Dependency setup
 
-The complete vcpkg source tree at `D:\vcpkg\test-vcpkg` is the vcpkg root on
-the current development machine. On other machines or in CI, point
-`VCPKG_ROOT` at a full source tree that can resolve the registry baseline and
-whose bootstrapped executable reports the expected vcpkg tool version. The
-older `D:\vcpkg\vcpkg` tree is not a valid manifest root because its Git
-history is shallow; only its reusable download cache is retained. The old
-global `installed` tree has been removed. For example:
+`BuildServers` and `RunServerTests` pass `VcpkgManifestInstall=false` to MSBuild.
+For an explicitly approved local restore, `RestoreServers` installs the manifest into
+the configured install root using a full vcpkg checkout at the pinned baseline.
+`VCPKG_BUILDTREES_ROOT` and `VCPKG_PACKAGES_ROOT` select scratch directories for this restore.
+`RestoreVarify` runs `npm ci` in `VarifyServer`.
 
-    $env:VCPKG_DOWNLOADS = 'D:\vcpkg\vcpkg\downloads'
-    $env:VCPKG_BINARY_SOURCES = "clear;files,$env:LOCALAPPDATA\vcpkg\archives,readwrite"
-
-`RestoreServers` and MSBuild place temporary build/package trees under
-`D:\vcpkg-chat-temp` by default and remove each port's trees after installation.
-MSBuild only uses those dependency scratch directories when it needs to restore
-a missing port; `RestoreServers` is still the preferred explicit restore step.
-Override them when another drive has more working space without moving the
-final `vcpkg_installed` tree:
-
-    $env:VCPKG_BUILDTREES_ROOT = 'D:\vcpkg-chat-temp\buildtrees'
-    $env:VCPKG_PACKAGES_ROOT = 'D:\vcpkg-chat-temp\packages'
     .\scripts\windows-local.ps1 -Task RestoreServers
+    .\scripts\windows-local.ps1 -Task RestoreVarify
 
-Server intermediate files can be redirected independently. This is useful when
-the repository drive has limited free space:
-
-    $env:CHAT_SERVER_INTERMEDIATE_ROOT = 'D:\vcpkg-chat-temp\msbuild'
-    .\scripts\windows-local.ps1 -Task BuildServers -Configuration Debug
-
-vcpkg versioning also requires the checkout to contain its full Git history.
-If RestoreServers reports a shallow checkout, complete it and retry:
-
-    git -C C:\path\to\vcpkg fetch --unshallow --tags
+`BuildAll` checks the toolchains, restores server dependencies, builds the servers
+and the Qt client, then restores VarifyServer dependencies. Use `RunAllTests` for regression.
 
 ## Avatar and resource integration
 

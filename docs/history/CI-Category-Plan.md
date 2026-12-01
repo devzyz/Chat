@@ -1,6 +1,6 @@
 # Chat CI/CD 分类与调整方案
 
-> **历史快照 · 2026-11-25 归档**。下文保留 2026-11 的分类草案、原编号、验收清单和候选方案。按耗时评估拆分 runner、进一步按路径缩减检查及目标环境部署均为当时的提案。查看当前 PR 的触发条件、十类检查及发布门禁，请使用[CI 治理](../tests/CI-GOVERNANCE.md#十类检查的触发与证据)。
+> **历史快照 · 2026-11-25 归档**。下文保留 2026-11 的分类草案、原编号、验收清单和候选方案。按耗时评估拆分 runner、进一步按路径缩减检查及目标环境部署均为当时的提案。查看当前 PR 的触发条件、十类检查及发布门禁，请使用[CI 治理](../../tests/CI-GOVERNANCE.md#十类检查的触发与证据)。
 
 本文记录分类设计时的拓扑与验收基线。Status 退役后的组件归属与报告要求见[当前分类规范](CI-Category-Spec.md)和[测试清单](CI-Test-Inventory.md)。
 
@@ -50,7 +50,7 @@
 | 08 | 结果汇总 | 集合本次应运行项、实际结果、报告完整性与清理状态，保留各门禁既有依赖 | 各门禁在其上游结束后执行，测试失败也出摘要；现有 Full regression checks 先于 master 发行包冒烟，后者单列结果 | 展开独立失败项并链接原始 job/step；下游阻塞显示其失败前置项 |
 | 专项 | 性能 | smoke、baseline、stress；构建测量环境后检查结果正确性、样本和指标 | 仅手动 performance；独立于 quick/full | 档位、场景、预热或采样阶段、目标速率/完成量、错误及性能报告 |
 
-普通 develop PR/push 走 Windows quick。master PR/push、周检及手动 full 增加 Linux 和制品。每周 Windows 工具链刷新、手动 Linux 冷恢复标在对应构建项下。暂缓的是公开发布和部署的新增或改造；当前 master push 全量与成品冒烟成功后仍会自动发布。此审核稿没有修改触发器。[现有工作流入口](../.github/workflows/ci.yml) · [现有发布链](../.github/workflows/release.yml)
+普通 develop PR/push 走 Windows quick。master PR/push、周检及手动 full 增加 Linux 和制品。每周 Windows 工具链刷新、手动 Linux 冷恢复标在对应构建项下。暂缓的是公开发布和部署的新增或改造；当前 master push 全量与成品冒烟成功后仍会自动发布。此审核稿没有修改触发器。[现有工作流入口](../../.github/workflows/ci.yml) · [现有发布链](../../.github/workflows/release.yml)
 
 ### 周检与编译结果复用
 
@@ -69,7 +69,7 @@
 - 同次运行内，Linux 真实依赖和双服 E2E 下载同一构建作业的服务运行包并核对源码 SHA；性能测量复用其专属构建作业的运行包。Windows 成品验证复用本次应用 ZIP。
 - 建议第 03 项摘要列出工具链来源、依赖实际复用与重新编译情况；消费服务运行包的作业列出来源作业和源码 SHA。这样能区分依赖恢复失败、源码编译失败和下游制品校验失败。
 
-依据见[每周维护策略](../tests/CI-GOVERNANCE.md#11-工具链维护周期)、[Windows 缓存条件](../.github/workflows/windows-ci.yml)、[Linux 构建与制品交接](../.github/workflows/linux-ci.yml)和[性能构建与测量](../.github/workflows/performance.yml)。
+依据见[每周维护策略](../../tests/CI-GOVERNANCE.md#11-工具链维护周期)、[Windows 缓存条件](../../.github/workflows/windows-ci.yml)、[Linux 构建与制品交接](../../.github/workflows/linux-ci.yml)和[性能构建与测量](../../.github/workflows/performance.yml)。
 
 ### 失败摘要的验收条件
 
@@ -82,9 +82,9 @@
 
 > Linux / 真实业务 E2E / Chat / E03-RECOVER-07。重新认证已完成；重放原 UUID 后预期 1 条持久化记录，实际 2 条。查看该用例断言、双服日志和本次业务报告。
 
-证据入口见[恢复场景源码](../tests/services/faultRecoveryCases.js)、[现有覆盖清单](CI-Test-Inventory.md)和[测试方式与边界](CI-Test-Implementation.md)。
+证据入口见[恢复场景源码](../../tests/services/faultRecoveryCases.js)、[现有覆盖清单](CI-Test-Inventory.md)和[测试方式与边界](CI-Test-Implementation.md)。
 
-现状基于 2026-11-08 工作区配置。建议在 Actions 摘要里使用下面八类，让失败项直接回答“哪个组件、哪种验证失败”。`quick`、`full`、`performance` 继续表示一次运行选择的范围。按类展示和拆分 runner 可以分两步实施。[当前测试清单](CI-Test-Inventory.md) · [入口条件](../.github/workflows/ci.yml)
+现状基于 2026-11-08 工作区配置。建议在 Actions 摘要里使用下面八类，让失败项直接回答“哪个组件、哪种验证失败”。`quick`、`full`、`performance` 继续表示一次运行选择的范围。按类展示和拆分 runner 可以分两步实施。[当前测试清单](CI-Test-Inventory.md) · [入口条件](../../.github/workflows/ci.yml)
 
 ## 建议的八类检查
 
@@ -99,7 +99,7 @@
 | 7. 打包与发布 | 打包规则、应用 ZIP、成品冒烟、发布 | quick 可测临时 ZIP；full 生成应用包；仅 master push 在全新 Windows runner 验证同一发行包后公开发布。目前交付物为 ZIP |
 | 8. 部署与部署后验证 | 测试环境部署、就绪检查、部署后业务冒烟、回滚验证 | **规划项**。现有工作流止于发布。实施前需确定部署目标、可部署产物和配置来源；生产部署策略单独决定 |
 
-工具链刷新、Linux 冷恢复是第 3 类的专项运行条件。报告完整性与清理检查归入其验证的类别；顶层汇总检查继续服务分支保护。这样 Actions 上既能看到失败职责，也能知道失败发生的平台。[Windows 作业](../.github/workflows/windows-ci.yml) · [Linux 作业](../.github/workflows/linux-ci.yml) · [治理规则](../tests/CI-GOVERNANCE.md)
+工具链刷新、Linux 冷恢复是第 3 类的专项运行条件。报告完整性与清理检查归入其验证的类别；顶层汇总检查继续服务分支保护。这样 Actions 上既能看到失败职责，也能知道失败发生的平台。[Windows 作业](../../.github/workflows/windows-ci.yml) · [Linux 作业](../../.github/workflows/linux-ci.yml) · [治理规则](../../tests/CI-GOVERNANCE.md)
 
 ## 组件怎么分，跨服务场景放哪里
 
@@ -113,7 +113,7 @@
 | Varify | 验证码用途、并发去重、冷却、超时和失败响应 | 生产 Redis 与 SMTP 投递至 Mailpit，归真实依赖集成 |
 | 共享协议与运行库 | 多个服务共用的帧格式、protobuf 漂移、进程监督器、通用生命周期 | 共享协议变更关联所有生产者和消费者；实例管理脚本单列为运维脚本检查 |
 
-“服务端其余”可拆成 **Varify、共享协议与运行库、运维脚本**。用例按主要断言指定一个归属，例如“Gate 在验证码服务失败时返回约定错误”归 Gate，“邮件实际到达”归 SMTP 集成。同一个可执行文件内的用例仍可有不同归属。[服务端模块表](../tests/server/README.md) · [Qt 模块表](../chat/tests/README.md) · [Varify 模块表](../VarifyServer/test/README.md)
+“服务端其余”可拆成 **Varify、共享协议与运行库、运维脚本**。用例按主要断言指定一个归属，例如“Gate 在验证码服务失败时返回约定错误”归 Gate，“邮件实际到达”归 SMTP 集成。同一个可执行文件内的用例仍可有不同归属。[服务端模块表](../../tests/server/README.md) · [Qt 模块表](../../chat/tests/README.md) · [Varify 模块表](../../VarifyServer/test/README.md)
 
 ## 分支与执行成本
 
@@ -124,7 +124,7 @@
 | 手动专项 | 四账号验收、Linux 冷恢复、性能档位分别选择。结果摘要列出实际执行项和未请求项 |
 | 未来部署 | 首先手动将指定版本部署到测试环境；验证制品摘要和运行版本，检查服务就绪，再用测试账号跑登录、发送、接收。演练失败后的恢复，再决定是否接入自动触发 |
 
-**两个仓库特有的边界。** Windows 服务端作业恢复 vcpkg 并一次编译多个生产和测试目标。直接拆成四个 runner 会重复准备依赖，且部分 XML 混有多个服务的用例。建议先按测试套件或 Test ID 生成每服务摘要，保留原始报告计数检查。未来若部署目标是 Linux，须先定义有版本、含运行依赖、可校验的 Linux 服务端交付物；目前 Linux 工作流的临时测试运行包与正式 Windows 发行 ZIP 用途不同。[Windows 构建入口](../scripts/windows-local.ps1) · [发布合同](../tests/release/contracts/README.md)
+**两个仓库特有的边界。** Windows 服务端作业恢复 vcpkg 并一次编译多个生产和测试目标。直接拆成四个 runner 会重复准备依赖，且部分 XML 混有多个服务的用例。建议先按测试套件或 Test ID 生成每服务摘要，保留原始报告计数检查。未来若部署目标是 Linux，须先定义有版本、含运行依赖、可校验的 Linux 服务端交付物；目前 Linux 工作流的临时测试运行包与正式 Windows 发行 ZIP 用途不同。[Windows 构建入口](../../scripts/windows-local.ps1) · [发布合同](../../tests/release/contracts/README.md)
 
 ## 建议实施顺序
 

@@ -156,6 +156,69 @@ class SyntaxTests(unittest.TestCase):
         self.assertTrue(check_source("VarifyServer/a.js", "",
             '/** 返回值。 */ const Bad_Name = () => 1;'))
 
+    def test_callback_comment_on_enclosing_expression(self):
+        """接受所属 Promise、展开项和条件表达式的说明，注释不能越过另一条语句或函数体。"""
+        cases = [
+            ("VarifyServer/a.js", "// 等待连接关闭。\nconst closed = new Promise(resolve => socket.once('close', resolve));"),
+            ("VarifyServer/a.js", "send([id,\n// 只传入文件名。\n...entries.map(entry => entry.name)]);"),
+            ("common/a.cpp", "// 校验每个字符。\nif (!ok || !All(input, [](char c) { return Valid(c); })) {}"),
+        ]
+        for path, source in cases:
+            if path.endswith(".cpp"):
+                source = "/** 校验输入。 */ void Check() {\n" + source + "\n}"
+            with self.subTest(path=path, source=source):
+                self.assertEqual([], check_source(path, "", source))
+                undocumented = "\n".join(line for line in source.splitlines() if not line.startswith("//"))
+                self.assertTrue(check_source(path, "", undocumented))
+        for source in [
+            "// 等待服务。\nsetup();\nconst ready = new Promise(resolve => start(resolve));",
+            "// 检查就绪。\nif (ready) { items.map(item => item.id); }",
+            "// 启动定时器。\nstart(() => new Promise(resolve => listen(resolve)));",
+        ]:
+            self.assertTrue(check_source("VarifyServer/a.js", "", source))
+
+    def test_each_method_in_a_chain_owns_its_comment(self):
+        """各链式调用读取当前方法前的独立说明。"""
+        source = ("const ids = items\n// 筛选可用项。\n.filter(item => item.ready)"
+                  "\n// 读取编号。\n.map(item => item.id);")
+        cpp = ("/** 处理列表。 */ void Check() { items\n// 筛选可用项。\n.Filter([](auto x){ return x.ready; })"
+               "\n// 读取编号。\n.Map([](auto x){ return x.id; }); }")
+        for path, chain in [("VarifyServer/a.js", source), ("common/a.cpp", cpp)]:
+            self.assertEqual([], check_source(path, "", chain))
+            for comment in ["// 筛选可用项。\n", "// 读取编号。\n"]:
+                self.assertEqual(1, len(check_source(path, "", chain.replace(comment, ""))))
+        partial = "const ids = items\n// 筛选可用项。\n.filter(x => x.ready).map(x => x.id);"
+        self.assertEqual(1, len(check_source("VarifyServer/a.js", "", partial)))
+        earlier = "// 筛选可用项。\nitems.filter(x => x.ready).map(x => x.id);"
+        self.assertEqual(1, len(check_source("VarifyServer/a.js", "", earlier)))
+
+    def test_collection_elements_keep_separate_callback_comments(self):
+        """一个元素上的说明不能覆盖其他元素，单个登记项则可在调用前说明。"""
+        single = "// 释放已登记的连接。\nregister(['connection', () => close()]);"
+        self.assertEqual([], check_source("VarifyServer/a.js", "", single))
+        shared = "register([\n// 关闭连接。\n() => close(),\n() => flush()]);"
+        self.assertEqual(1, len(check_source("VarifyServer/a.js", "", shared)))
+        collection_only = "// 登记处理器。\nregister([() => close(), () => flush()]);"
+        self.assertEqual(2, len(check_source("VarifyServer/a.js", "", collection_only)))
+        arguments = "// 登记连接。\nnew Channel(() => onConnect(), () => onError());"
+        errors = check_source("VarifyServer/a.js", "", arguments)
+        self.assertEqual(["() => onError()"], [symbol.code for symbol, _ in errors])
+        indexes = "// 关闭队列。\nconst value = queues.map(x => x.close())[keys.map(y => y.id)];"
+        self.assertEqual(2, len(check_source("VarifyServer/a.js", "", indexes)))
+        separate = "new Channel(\n// 登记连接。\n() => onConnect(),\n// 记录错误。\n() => onError());"
+        self.assertEqual([], check_source("VarifyServer/a.js", "", separate))
+
+    def test_later_declarator_and_factory_callback_need_their_own_comment(self):
+        """同一声明中的后续变量与工厂调用所得对象的回调不能借用先前回调的说明。"""
+        for statement in [
+            "const open = new Promise(() => start()), closed = new Promise(() => stop());",
+            "new (factory(() => start()))(() => stop());",
+            "factory(() => start())(() => stop());",
+        ]:
+            with self.subTest(statement=statement):
+                errors = check_source("VarifyServer/a.js", "", "// 启动连接。\n" + statement)
+                self.assertEqual(["() => stop()"], [symbol.code for symbol, _ in errors])
+
     def test_qt_foreach_and_qualified_constructor(self):
         """循环宏不是声明，类外构造函数不按普通函数命名校验。"""
         self.assertEqual([], check_source("chat/a.cpp", "",
@@ -211,6 +274,9 @@ class SyntaxTests(unittest.TestCase):
         source = 'module.exports = /** 模拟连接。 */ class { /** 关闭连接。 */ close() {} };'
         self.assertEqual([], check_source('tests/fake.js', '', source))
         self.assertTrue(check_source('tests/fake.js', '', source.replace('/** 关闭连接。 */', '')))
+        source = "const deps = {\n// 提供本地连接替身。\nRedis: class { close() {} } };"
+        errors = check_source("tests/fake.js", "", source)
+        self.assertEqual(["close"], [symbol.name for symbol, _ in errors])
 
     def test_qt_auto_slot_requires_designer_object(self):
         """自动槽只按实际 Designer 对象保留拼写，任意旧命名和缺注释仍拒绝。"""

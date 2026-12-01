@@ -53,4 +53,8 @@
 
 ## 版本与验证
 
-[VERSION](VERSION) 是发布包版本号；[项目状态](docs/Status.md)记录已合并的开发基线、实际验证和待办。按[测试入口](tests/README.md)运行对应模块回归；完整验收、打包和发布条件见 [CI 治理](tests/CI-GOVERNANCE.md)。
+正式版使用 `vX.Y.Z` 标签指定版本，手动发布演练从 [VERSION](VERSION) 读取版本号。[项目状态](docs/Status.md)记录已合并的开发基线、实际验证和待办。按[测试入口](tests/README.md)运行对应模块回归，完整验收、打包和发布条件见 [CI 治理](tests/CI-GOVERNANCE.md)。
+
+## 参与开发
+
+定位源码、测试或文档时，先看[目录与文档归属](docs/Standards.md#目录与文档归属)。修改代码时，按[代码规范](docs/Standards.md)核对命名、格式和接口注释，再查所属语言的要求。分支、提交和 PR 的约定见 [Git 规范](docs/Quality.md#git-规范)。

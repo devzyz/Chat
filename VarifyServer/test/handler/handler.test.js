@@ -5,8 +5,10 @@ const constModule = require('../../const');
 const { createGetVarifyCodeHandler } = require('../../server');
 
 const recipient = 'recipient@example.test';
-// 丢弃测试日志，避免适配器输出干扰断言。
-const silentLogger = { log() {} };
+const silentLogger = {
+    // 丢弃测试日志，避免适配器输出干扰断言。
+    log() {}
+};
 
 test('registration and reset codes have independent storage, cooldown and delivery',
     // 验证同邮箱跨用途不会共享验证码或冷却，非法用途不调用依赖。
@@ -24,8 +26,13 @@ test('registration and reset codes have independent storage, cooldown and delive
                     cache.set(key, value); return true;
                 }
             },
-            // 收集发送用途对应的邮件。
-            emailModule: { async sendMail(mail) { mails.push(mail); return 'accepted'; } },
+            emailModule: {
+                // 收集邮件以核对发送次数及注册、改密两种正文。
+                async sendMail(mail) {
+                    mails.push(mail);
+                    return 'accepted';
+                }
+            },
             // 生成可区分的合成验证码。
             generateUuid() { return String(++sequence).padStart(8, '0'); },
             logger: silentLogger
@@ -219,8 +226,13 @@ test('concurrent requests share one code and consumed codes can be replaced', as
                 cached = value; return true;
             }
         },
-        // 记录真实处理器形成的邮件。
-        emailModule: { async sendMail(mail) { mails.push(mail); return true; } },
+        emailModule: {
+            // 收集并发请求生成的邮件，供发送次数断言使用。
+            async sendMail(mail) {
+                mails.push(mail);
+                return true;
+            }
+        },
         // 生成不同候选以暴露覆盖竞态。
         generateUuid() { return `${++generated}abcdefg-rest`; },
         logger: silentLogger
@@ -305,10 +317,14 @@ test('false mail result returns Exception', async () => {
 test('structured SMTP statuses retain the public error mapping and single callback', async () => {
     for (const status of ['Delivered', 'Rejected', 'Unavailable', 'DeadlineExceeded', 'InvalidConfig']) {
         const handler = createGetVarifyCodeHandler({
-            // 提供邮件状态测试所需验证码。
-            redisModule: { async getRedis() { return 'M4IL'; } },
-            // 返回本轮注入的 SMTP 状态。
-            emailModule: { async sendMail() { return { status }; } },
+            redisModule: {
+                // 提供邮件状态测试所需验证码。
+                async getRedis() { return 'M4IL'; }
+            },
+            emailModule: {
+                // 返回本轮注入的 SMTP 状态。
+                async sendMail() { return { status }; }
+            },
             logger: silentLogger
         });
         const response = await invoke(handler);

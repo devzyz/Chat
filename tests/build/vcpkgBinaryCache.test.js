@@ -72,9 +72,9 @@ test('stale restored cache is refreshed once; a warm run does not upload identic
                 command === 'prepare' ? 'x64-windows-chat-release' : log],
             { env: { ...env, ...overrides }, encoding: 'utf8' });
             assert.equal(result.status, 0, result.stderr);
-            return Object.fromEntries(fs.readFileSync(output, 'utf8').trim().split('\n')
+            return Object.fromEntries(fs.readFileSync(output, 'utf8').trim().split('\n').filter(Boolean)
                 // 拆分缓存测量输出行的键值。
-                .filter(Boolean).map(line => line.split('=')));
+                .map(line => line.split('=')));
         }
         const first = run('prepare');
         assert.ok(first.key.startsWith(first.prefix));
@@ -164,9 +164,9 @@ test('Linux installs dependencies independently of project configuration using t
     const root = path.resolve(__dirname, '../..');
     const workflow = fs.readFileSync(path.join(root, '.github/workflows/linux-ci.yml'), 'utf8');
     const restore = workflow.split('        id: dependency-restore\n')[1].split('\n      - name:')[0];
-    const preset = JSON.parse(fs.readFileSync(path.join(root, 'CMakePresets.json'), 'utf8'))
+    const preset = JSON.parse(fs.readFileSync(path.join(root, 'CMakePresets.json'), 'utf8')).configurePresets
         // 定位 Linux Release 配置预设。
-        .configurePresets.find(item => item.name === 'linux-x64-release').cacheVariables;
+        .find(item => item.name === 'linux-x64-release').cacheVariables;
     assert.match(restore, /"\$VCPKG_ROOT\/vcpkg" install/);
     assert.doesNotMatch(restore, /cmake|linux-ci\.sh/);
     assert.match(restore, /set -o pipefail/);

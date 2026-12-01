@@ -22,9 +22,9 @@ async function rpcRequest(port, service, method, request) {
     const client = new definition.message[service](`127.0.0.1:${port}`, grpc.credentials.createInsecure());
     try {
         // 将有截止时间的 gRPC 调用结果接入 Promise。
-        return await new Promise((resolve, reject) => client[method](request,
+        return await new Promise((resolve, reject) => client[method](request, { deadline: Date.now() + 2000 },
             // 传播 RPC 错误或返回响应值。
-            { deadline: Date.now() + 2000 }, (error, value) => error ? reject(error) : resolve(value)));
+            (error, value) => error ? reject(error) : resolve(value)));
     } finally { client.close(); }
 }
 
@@ -32,12 +32,17 @@ async function rpcRequest(port, service, method, request) {
 async function reserve() {
     const server = net.createServer();
     // 等待端口绑定成功，监听失败则传播错误。
-    await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
-    return { port: server.address().port, release:
-        // 释放本对象保留的监听端口并返回完成等待。
-        () => new Promise(
-        // 把端口释放回调转换为 Promise。
-        resolve => server.close(resolve)) };
+    await new Promise((resolve, reject) => {
+        server.once('error', reject);
+        server.listen(0, '127.0.0.1', resolve);
+    });
+    return {
+        port: server.address().port,
+        // 释放本次预留的端口。
+        release: () => new Promise(
+            // 监听器实际关闭后，调用方才能重新绑定这个端口。
+            resolve => server.close(resolve))
+    };
 }
 
 /** 有界停止所属进程；Qt 已确认协议停止时先等自然退出，服务仍主动发信号，总等待不超过十五秒。 */
@@ -330,9 +335,12 @@ async function runFourProcessCases(coordinator, record) {
         // 等待所有测试连接关闭后，实例发布的登录计数归零。
         await test('Redis stores current instance routing', async () => {
             const client = await coordinator.redis();
-            // 检查指定实例的 Redis 登录计数已为零。
-            try { await poll(async () => await client.hget('logincount', runName) === '0', 5000); }
-            finally { client.disconnect(); }
+            try {
+                // 检查指定实例的 Redis 登录计数已为零。
+                await poll(async () => await client.hget('logincount', runName) === '0', 5000);
+            } finally {
+                client.disconnect();
+            }
         });
         // 持有数据库写锁制造在途登录，验证 Gate 停止有界完成并最终解锁。
         await test('Gate shutdown interrupts a real blocked MySQL read', async () => {
@@ -367,9 +375,14 @@ async function runFourProcessCases(coordinator, record) {
             } finally { client.disconnect(); }
             for (const email of recipients) {
                 const found = await coordinator.mailApi(`/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`);
-                if (found.messages.length) await coordinator.mailApi('/api/v1/messages', { method: 'DELETE',
-                    // 提取本次 Mailpit 邮件标识供删除。
-                    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ IDs: found.messages.map(value => value.ID) }) });
+                if (found.messages.length) await coordinator.mailApi('/api/v1/messages', {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        // 只删除查询中属于本次收件人的邮件。
+                        IDs: found.messages.map(value => value.ID)
+                    })
+                });
                 assert.equal((await coordinator.mailApi(`/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`)).messages.length, 0);
             }
             await session.execute(`DROP DATABASE IF EXISTS \`${database}\``);
@@ -377,16 +390,24 @@ async function runFourProcessCases(coordinator, record) {
             for (const port of Object.values(ports)) {
                 const listener = net.createServer();
                 // 重新绑定所属端口以验证服务已释放监听资源。
-                await new Promise((resolve, reject) => { listener.once('error', reject); listener.listen(port, '127.0.0.1', resolve); });
+                await new Promise((resolve, reject) => {
+                    listener.once('error', reject);
+                    listener.listen(port, '127.0.0.1', resolve);
+                });
                 // 释放用于端口清理验证的监听器。
                 await new Promise(resolve => listener.close(resolve));
             }
         } catch { failures.push('owned-data-cleanup'); }
         await session.close();
         if (failures.length === 0) fs.rmSync(root, { recursive: true });
-        // 断言进程、端口和依赖数据清理均没有失败。
-        try { await record('T10-4PROC-18', 'reverse graceful process and data cleanup', async () => { assert.deepEqual(failures, []); }); }
-        catch (error) { primary ||= error; }
+        try {
+            // 断言进程、端口和依赖数据清理均没有失败。
+            await record('T10-4PROC-18', 'reverse graceful process and data cleanup', async () => {
+                assert.deepEqual(failures, []);
+            });
+        } catch (error) {
+            primary ||= error;
+        }
     }
     if (primary) throw primary;
 }

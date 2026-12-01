@@ -247,10 +247,13 @@ class Environment {
                 if (fs.existsSync(source)) fs.copyFileSync(source, path.join(destination, `${owned.name}${suffix}.json`));
             }
         }
-        // 汇集本次账号凭据。
-        const secrets = [this.coordinator.password, ...this.accounts.flatMap(account =>
-            // 包含已关闭或被替换会话的旧令牌。
-            [account.password, account.email]), ...this.clients.map(client => client.token)];
+        const secrets = [
+            this.coordinator.password,
+            // 所有测试账号的邮箱和密码都要从导出日志中剔除。
+            ...this.accounts.flatMap(account => [account.password, account.email]),
+            // 已经断开或替换的客户端同样持有需要脱敏的令牌。
+            ...this.clients.map(client => client.token)
+        ];
         preserveLogs(path.join(this.root, 'logs'), destination, secrets);
     }
 }

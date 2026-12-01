@@ -9,7 +9,7 @@ namespace Ui {
 class AuthFriendDialog;
 }
 
-/** @brief 展示好友申请并提交同意添加好友的操作。 */
+// 展示收到的好友申请，支持同意、拒绝或取消编辑。
 class AuthFriendDialog : public QDialog {
     Q_OBJECT
 
@@ -18,15 +18,11 @@ public:
     explicit AuthFriendDialog(QWidget* parent = nullptr);
     /** @brief 释放本对象持有的界面或运行资源，Qt 子对象按所有权关系清理。 */
     ~AuthFriendDialog();
-    /**
-     * @brief setApplyInfo
-     * 设置验证好友信息
-     */
+    // 绑定申请人及表单打开时的版本，按服务端能力和版本控制审批按钮。
     void setApplyInfo(std::shared_ptr<ApplyInfo> applyinfo);
 
 private slots:
-    // 取消验证
-    /** @brief 取消验证。 */
+    // 关闭审批表单并放弃本次编辑。
     void authApplyCancel();
     /** @brief 提交好友审批及双方备注资料。 */
     void authApplySure();

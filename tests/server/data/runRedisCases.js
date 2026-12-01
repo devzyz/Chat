@@ -45,10 +45,12 @@ function runNative(coordinator, scenario, options = {}) {
             if (options.onReady && !resumed && output.includes('READY\n')) {
                 resumed = true;
                 // 通知原生用例继续执行重启后的断言。
-                handshake = Promise.resolve().then(options.onReady).then(() => {
-                    child.stdin.end('RESUME\n');
-                // 握手失败时终止子进程并记录重启失败。
-                }).catch(() => { abort('native Redis restart failed'); });
+                handshake = Promise.resolve().then(options.onReady)
+                    .then(() => {
+                        child.stdin.end('RESUME\n');
+                    })
+                    // 握手失败时终止子进程并记录重启失败。
+                    .catch(() => { abort('native Redis restart failed'); });
             }
         });
         // 等待握手结束，核对退出码及场景标记后决定成功或失败。
@@ -186,7 +188,10 @@ async function runRedisCases(coordinator, record) {
                 socket.resume(); // Accept bytes but never impersonate a Redis response.
             });
             // 启动本次握手故障监听器并传播监听失败。
-            await new Promise((resolve, reject) => { listener.once('error', reject); listener.listen(0, '127.0.0.1', resolve); });
+            await new Promise((resolve, reject) => {
+                listener.once('error', reject);
+                listener.listen(0, '127.0.0.1', resolve);
+            });
             try { await runNative(coordinator, 'handshake-timeout', { port: listener.address().port }); }
             finally {
                 for (const socket of sockets) socket.destroy();
@@ -210,12 +215,15 @@ async function runRedisCases(coordinator, record) {
             const proxy = await stableProxy(coordinator);
             let needsRestore = false;
             try {
-                // 在原生 READY 握手点重启所属 Redis，维护失败后恢复标志。
-                await runNative(coordinator, 'restart', { port: proxy.port, onReady: async () => {
-                    needsRestore = true;
-                    await restartRedis(coordinator, proxy);
-                    needsRestore = false;
-                } });
+                await runNative(coordinator, 'restart', {
+                    port: proxy.port,
+                    // 原生用例报告 READY 后重启 Redis。重启异常时由 finally 恢复实例。
+                    onReady: async () => {
+                        needsRestore = true;
+                        await restartRedis(coordinator, proxy);
+                        needsRestore = false;
+                    }
+                });
             } finally {
                 await proxy.close();
                 if (needsRestore) await restoreRedis(coordinator);
@@ -224,9 +232,12 @@ async function runRedisCases(coordinator, record) {
     } catch (error) {
         primaryFailure = error;
     } finally {
-        // 清理本次原生测试键并验证无残留。
-        try { await record('T10-RDS-08', 'owned native adapter prefix cleanup', () => clearPrefix(coordinator)); }
-        catch (error) { primaryFailure ??= error; }
+        try {
+            // 清理本次原生测试键并验证无残留。
+            await record('T10-RDS-08', 'owned native adapter prefix cleanup', () => clearPrefix(coordinator));
+        } catch (error) {
+            primaryFailure ??= error;
+        }
     }
     if (primaryFailure) throw primaryFailure;
 }
