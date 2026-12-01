@@ -51,9 +51,12 @@ class Client extends EventEmitter {
         this.socket.on('close', () => this.fail(new Error('tcp-closed')));
         // 解析完整帧并分发，解析失败关闭连接。
         this.socket.on('data', data => {
-            // 按协议标识分发完整帧。
-            try { this.decoder.feed(data, (id, value) => this.receive(id, value)); }
-            catch { this.fail(new Error('invalid-frame')); }
+            try {
+                // 按协议标识分发完整帧。
+                this.decoder.feed(data, (id, value) => this.receive(id, value));
+            } catch {
+                this.fail(new Error('invalid-frame'));
+            }
         });
         await this.request(1005, 1006, { uid: this.uid, token: this.token,
             capabilities: ['sync_v1', 'group_membership_v1', 'basic_social_v1', 'message_receipts_v1'] });
@@ -100,8 +103,12 @@ class Client extends EventEmitter {
             const timer = setTimeout(() => {
                 this.pending.delete(key); reject(new Error(`request-timeout-${responseId}`));
             }, this.timeoutMs);
-            // 无歧义响应直接匹配。
-            this.pending.set(key, { id: responseId, match: match || (() => true), resolve, reject, timer });
+            this.pending.set(key, {
+                id: responseId,
+                // 调用方未指定谓词时，接受此响应 ID 的任一响应。
+                match: match || (() => true),
+                resolve, reject, timer
+            });
             /**
              * 写入失败终止连接；
              * 成功仍等待业务响应。

@@ -108,7 +108,7 @@ async function runMessagingCases({ alice, bob, users, sql, record, chatId, outsi
         assert.ok(!(await bob.control.command('snapshot', { chatId: privateChat })).messages.some(row => row.uuid === privateUuid));
         assert.equal((await alice.control.command('history', { chatId: privateChat, cursor: '0' })).error, 0);
         const restored = (await alice.control.command('snapshot', { chatId: privateChat })).messages;
-        // 检查另一快照是否泄漏受保护的私聊消息。
+        // 私聊成员 Alice 补拉后，同一 UUID 仍应对应原消息 ID。
         assert.equal(restored.find(row => row.uuid === privateUuid)?.messageId, privateId);
         const original = await durable(users[0].uid, forward);
         const conflict = await send(0, forward, 'direction-0: 世界 👋', { chatId: privateChat, toUid: outsider.uid });

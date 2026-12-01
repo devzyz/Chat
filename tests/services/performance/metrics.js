@@ -37,7 +37,10 @@ async function measure({ seconds, rate, maxPending, action, signal, plannedCount
         // 启动一个真实业务动作。
         const operation = Promise.resolve().then(() => action(index))
             // 保存成功完成的业务延迟。
-            .then(() => { completed++; latency.push(performance.now() - begin); })
+            .then(() => {
+                completed++;
+                latency.push(performance.now() - begin);
+            })
             // 聚合固定错误分类，避免记录凭据及报文。
             .catch(error => {
                 const firstLine = error.message.split('\n')[0];
@@ -48,8 +51,9 @@ async function measure({ seconds, rate, maxPending, action, signal, plannedCount
                     location: error.stack?.split('\n').find(line => /^\s+at /.test(line))?.trim(),
                     actualNumber: typeof error.actual === 'number' ? error.actual : undefined,
                     expectedNumber: typeof error.expected === 'number' ? error.expected : undefined });
-            // 从有界在途集合移除完成动作。
-            }).finally(() => pending.delete(operation));
+            })
+            // 成功和失败的动作都要归还在途名额。
+            .finally(() => pending.delete(operation));
         pending.add(operation);
     }
     await Promise.all(pending);

@@ -163,9 +163,12 @@ async function run() {
     } finally {
         clearInterval(sampler);
         if (env) {
-            // 收集全部资源的最终清理证据。
-            try { report.cleanup = await phase('cleanup', () => env.teardown(root)); }
-            catch { report.cleanup = { complete: false }; }
+            try {
+                // 收集全部资源的最终清理证据。
+                report.cleanup = await phase('cleanup', () => env.teardown(root));
+            } catch {
+                report.cleanup = { complete: false };
+            }
         }
         if (!report.cleanup?.complete) report.failures.push({ stage: 'cleanup', category: 'cleanup-incomplete' });
         report.status = 'passed';
@@ -176,6 +179,10 @@ async function run() {
     }
     if (report.status !== 'passed') process.exitCode = 1;
 }
-// 初始化失败必须使 CI 失败，不输出凭据。
-if (require.main === module) run().catch(() => { console.error('performance initialization failed'); process.exitCode = 1; });
+if (require.main === module)
+    // 初始化失败必须使 CI 失败，不输出凭据。
+    run().catch(() => {
+        console.error('performance initialization failed');
+        process.exitCode = 1;
+    });
 module.exports = { run };

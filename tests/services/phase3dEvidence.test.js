@@ -62,8 +62,10 @@ test('foundation evidence binds exact cases, bytes, SHA, distinct clients and cl
         // 校验重复客户端身份的拓扑，预期拒绝。
         assert.throws(() => validate(root, sha));
         for (const name of ['application-teardown.json', 'process-teardown.json', 'redaction.json']) {
+            restore();
+            write(name, { complete: false });
             // 校验未完成的应用清理、进程清理或脱敏证据。
-            restore(); write(name, { complete: false }); assert.throws(() => validate(root, sha));
+            assert.throws(() => validate(root, sha));
         }
         restore();
         // 用更大范围选择器校验只有基础用例的证据，预期失败。
@@ -213,20 +215,33 @@ test('requested release acceptance fails closed on evidence and teardown gaps', 
                 client => ({ ...client, [key]: 777 })) });
             assert.throws(check);
         }
-        restore(false); validate(root, sha, '3D'); assert.throws(check);
+        restore(false);
+        validate(root, sha, '3D');
+        assert.throws(check);
         assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'real-acceptance.json'))).status, 'not-requested');
+        restore();
         // 未请求时不能接受标记通过的专项证据。
-        restore(); assert.throws(() => validate(root, sha, '3D'));
-        restore(); fs.unlinkSync(path.join(root, 'linux_first_release.xml')); assert.throws(check);
-        restore(); fs.unlinkSync(path.join(root, 'real-acceptance.json')); assert.throws(check);
-        restore(); write('real-acceptance.json', { requested: true, sourceSha: 'f'.repeat(40),
-            status: 'passed', cleanupComplete: true }); assert.throws(check);
-        restore(); writeReports(root, '3D', cases.slice(0, -1), {
-            groups: selected, manifest: 'phase3d-reports.json', level: 'E2E' }); assert.throws(check);
+        assert.throws(() => validate(root, sha, '3D'));
+        restore();
+        fs.unlinkSync(path.join(root, 'linux_first_release.xml'));
+        assert.throws(check);
+        restore();
+        fs.unlinkSync(path.join(root, 'real-acceptance.json'));
+        assert.throws(check);
+        restore();
+        write('real-acceptance.json', { requested: true, sourceSha: 'f'.repeat(40),
+            status: 'passed', cleanupComplete: true });
+        assert.throws(check);
+        restore();
+        writeReports(root, '3D', cases.slice(0, -1), {
+            groups: selected, manifest: 'phase3d-reports.json', level: 'E2E' });
+        assert.throws(check);
+        restore();
         // 将真实验收最后一条合成结果设为失败。
-        restore(); writeReports(root, '3D', cases.map((value, index) =>
+        writeReports(root, '3D', cases.map((value, index) =>
             ({ ...value, pass: index !== cases.length - 1 })), {
-            groups: selected, manifest: 'phase3d-reports.json', level: 'E2E' }); assert.throws(check);
+            groups: selected, manifest: 'phase3d-reports.json', level: 'E2E' });
+        assert.throws(check);
         restore();
         const reportPath = path.join(root, 'linux_first_release.xml');
         const skipped = fs.readFileSync(reportPath, 'utf8').replace('</testcase>', '<skipped/></testcase>');

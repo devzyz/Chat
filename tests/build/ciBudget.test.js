@@ -103,9 +103,10 @@ test('full gate stays active when policy fails and optional acceptance cannot be
     assert.match(job(ci, 'full'), /needs: \[plan, windows, linux\]/);
     const acceptance = new Function('needs', 'github', 'inputs', 'always',
         `return ${job(ci, 'real-acceptance').match(/if: \$\{\{ (.+) \}\}/)[1]};`);
-    assert.equal(acceptance({ plan: { outputs: {} } }, { event_name: 'workflow_dispatch' },
-        // 策略失败仍需给出专项失败状态。
-        { real_acceptance: true }, () => true), true);
+    // 策略没有给出输出时，显式请求的专项门禁仍须执行。
+    assert.equal(acceptance({ plan: { outputs: {} } }, { event_name: 'workflow_dispatch' }, { real_acceptance: true },
+        // 对应工作流表达式中的 always()。
+        () => true), true);
 });
 
 // 执行真实汇总脚本，验证失败、取消、跳过与空结果不会放行。

@@ -31,8 +31,9 @@ function inventory(root, prefix = '') {
         if (entry.isDirectory()) return inventory(file, `${relative}/`);
         // vcpkg archive names contain their ABI identity. Ignore temporary files.
         return entry.isFile() && entry.name.endsWith('.zip') ? [[relative, fs.statSync(file).size]] : [];
-    // 按相对路径稳定排列缓存清单。
-    }).sort(([a], [b]) => a.localeCompare(b));
+    })
+        // 按相对路径稳定排列缓存清单。
+        .sort(([a], [b]) => a.localeCompare(b));
 }
 
 try {
@@ -86,8 +87,8 @@ try {
         const built = [...log.matchAll(/Building [^\s:]+:[^\s]+/g)].length;
         // 累计日志中匹配到的缓存计数。
         const count = restored.length ? restored.reduce((sum, match) => sum + Number(match[1]), 0) : 'unavailable';
+        // 摘要保留日志中每次成功安装的耗时。
         const elapsed = [...log.matchAll(/All requested installations completed successfully in: ([^\r\n]+)/g)]
-            // 提取匹配到的 ABI 标识。
             .map(match => match[1]).join(', ') || 'unavailable';
         const reason = !after.length ? 'empty' : promoted ? 'promote restored namespace' :
             changed ? 'archive inventory changed' : 'unchanged';

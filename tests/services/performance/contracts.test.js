@@ -26,19 +26,24 @@ test('Gate HTTP uses independent connections and preserves errors without retry'
         await assert.rejects(post(`${url}/error`, {}), /gate-1001/);
         await assert.rejects(post(`${url}/timeout`, {}, 30), /http-timeout/);
         assert.equal(requests, 4);
-    // 等待测试监听器关闭。
-    } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
+    } finally {
+        server.closeAllConnections();
+        // 等待本用例的监听器释放端口。
+        await new Promise(resolve => server.close(resolve));
+    }
 });
 
 // 使用真实编码字节验证增量解析。
 test('frames preserve fragmentation and coalescing and reject malformed lengths', () => {
     const decoder = new Decoder(), frames = [];
     const input = Buffer.concat([encode(1006, { error: 0 }), encode(1021, { error: 0 })]);
-    // 收集解码结果。
-    for (const byte of input) decoder.feed(Buffer.from([byte]), (id, value) => frames.push([id, value]));
+    for (const byte of input)
+        // 逐字节输入，只在解码器交付完整帧时记录结果。
+        decoder.feed(Buffer.from([byte]), (id, value) => frames.push([id, value]));
     assert.deepEqual(frames, [[1006, { error: 0 }], [1021, { error: 0 }]]);
-    // 收集合包帧。
-    const combined = []; new Decoder().feed(input, id => combined.push(id));
+    const combined = [];
+    // 一次送入两个完整帧，按回调顺序记录消息 ID。
+    new Decoder().feed(input, id => combined.push(id));
     assert.deepEqual(combined, [1006, 1021]);
     // 零长度报文不能被接收。
     assert.throws(() => new Decoder().feed(Buffer.from([3, 238, 0, 0]),
@@ -126,14 +131,23 @@ test('percentiles and empty samples cannot manufacture a pass', () => {
 
 // 通过有界慢操作验证压测端不会隐藏积压。
 test('fixed rate accounts for successful, failed and unsent operations', async () => {
-    // 立即完成确定性动作。
-    const good = await measure({ seconds: 0.03, rate: 100, maxPending: 3, action: async () => {} });
+    const good = await measure({
+        seconds: 0.03, rate: 100, maxPending: 3,
+        // 立即完成，不占用后续请求的在途名额。
+        action: async () => {}
+    });
     validate(good); assert.equal(good.planned, 3);
-    // 制造明确在途积压。
-    const slow = await measure({ seconds: 0.1, rate: 100, maxPending: 1, action: () => delay(80) });
+    const slow = await measure({
+        seconds: 0.1, rate: 100, maxPending: 1,
+        // 在下一次发送到期时仍占用唯一的在途名额。
+        action: () => delay(80)
+    });
     assert.ok(slow.unsent > 0); assert.equal(slow.pass, false);
-    // 注入业务失败。
-    const bad = await measure({ seconds: 0.01, rate: 100, maxPending: 1, action: async () => { throw new Error('fixture-failure'); } });
+    const bad = await measure({
+        seconds: 0.01, rate: 100, maxPending: 1,
+        // 注入应由报告保留的业务失败类别。
+        action: async () => { throw new Error('fixture-failure'); }
+    });
     assert.equal(bad.errors['fixture-failure'], 1); assert.equal(bad.pass, false);
     const mismatch = await measure({ seconds: 0.01, rate: 100, maxPending: 1,
         // 模拟带敏感业务正文的断言，报告只保留安全类别和位置。

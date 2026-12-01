@@ -61,10 +61,18 @@ test('Qt graceful timeout still stops ownership but never passes', async () => {
     const { caseDiagnostic } = require('./dependencyCoordinator');
     let settle;
     let signalled = false;
-    // 等待清理信号触发监督器退出。
-    const owned = { name: 'released', exited: new Promise(resolve => { settle = resolve; }),
-        // 记录清理信号并终止等待中的监督器。
-        child: { kill() { signalled = true; settle(0); } } };
+    const owned = {
+        name: 'released',
+        // 等待清理信号触发监督器退出。
+        exited: new Promise(resolve => { settle = resolve; }),
+        child: {
+            // 记录清理信号并终止等待中的监督器。
+            kill() {
+                signalled = true;
+                settle(0);
+            }
+        }
+    };
     const started = performance.now();
     // 验证只保留固定客户端名和超时分类。
     await assert.rejects(stop(owned, 0, { graceful: true }), error => {

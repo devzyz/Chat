@@ -382,21 +382,24 @@ async function runFiveProcessCases(coordinator, record, evidenceRoot, selector =
             });
         }
         if (['3D-03-history', '3D-03', '3D'].includes(selector)) {
-            // 重启 Alice 客户端并用原账号恢复，核对新 PID 与原实例身份。
-            const recoveredAlice = await runHistoryRecoveryCases({ bob, users, sql, record, chatId, restartClient: async () => {
-                await count(topology.servers[0].name, 0);
-                const recovered = await client('alicerecovered');
-                const expectedUid = users[0].uid;
-                const observed = await authenticate(recovered, users[0], false);
-                assert.notEqual(recovered.pid, alice.pid);
-                assert.equal(observed.uid, expectedUid);
-                assert.equal(observed.active, true);
-                assert.equal(observed.host, topology.host);
-                assert.equal(observed.port, topology.servers[0].port);
-                topology.recoveredClients = [{ logical: users[0].logical, previousPid: alice.pid,
-                    pid: recovered.pid, uid: observed.uid, active: observed.active, host: observed.host, port: observed.port }];
-                return recovered;
-            } });
+            const recoveredAlice = await runHistoryRecoveryCases({
+                bob, users, sql, record, chatId,
+                // 重启 Alice 客户端并用原账号恢复，核对新 PID 与原实例身份。
+                restartClient: async () => {
+                    await count(topology.servers[0].name, 0);
+                    const recovered = await client('alicerecovered');
+                    const expectedUid = users[0].uid;
+                    const observed = await authenticate(recovered, users[0], false);
+                    assert.notEqual(recovered.pid, alice.pid);
+                    assert.equal(observed.uid, expectedUid);
+                    assert.equal(observed.active, true);
+                    assert.equal(observed.host, topology.host);
+                    assert.equal(observed.port, topology.servers[0].port);
+                    topology.recoveredClients = [{ logical: users[0].logical, previousPid: alice.pid,
+                        pid: recovered.pid, uid: observed.uid, active: observed.active, host: observed.host, port: observed.port }];
+                    return recovered;
+                }
+            });
             if (['3D-03', '3D'].includes(selector)) {
                 // 读取所属监督器记录的进程身份。
                 const identity = owned => JSON.parse(fs.readFileSync(`${owned.report}.identity`));
@@ -432,10 +435,12 @@ async function runFiveProcessCases(coordinator, record, evidenceRoot, selector =
                         const lease = await reserve();
                         leases.faultBackend = lease;
                         const backendPort = lease.port;
-                        // Preserve RPC identity and discovery; only this fault path inserts the relay.
-                        // 只覆盖 Chat A 的 TCP 端口，其余实例字段保持不变。
-                        const configured = { ...topology, servers: topology.servers.map((server, index) =>
-                            index === 0 ? { ...server, port: backendPort } : server) };
+                        const configured = {
+                            ...topology,
+                            // 故障中继只接管 Chat A 的 TCP 端口，保留实例的 RPC 和选服身份。
+                            servers: topology.servers.map((server, index) =>
+                                index === 0 ? { ...server, port: backendPort } : server)
+                        };
                         await release('faultBackend');
                         await restart('ChatA', recoveredAlice, configured);
                         const file = path.join(evidenceRoot, 'fault-relay.json');
@@ -516,8 +521,9 @@ async function runFiveProcessCases(coordinator, record, evidenceRoot, selector =
             try {
                 // 把本次收件人映射为需清理的验证码键。
                 const keys = recipients.map(email => `code_${email}`);
-                // 提取本次用户编号供所属数据清理。
-                for (const user of [...users, ...auxiliaryUsers].filter(user => user.uid)) {
+                for (const user of [...users, ...auxiliaryUsers]
+                    // 只清理已取得服务端 UID 的测试账号。
+                    .filter(user => user.uid)) {
                     for (const prefix of ['', 'auth_version_', 'utoken_', 'uip_', 'ubaseinfo_', 'usessionid_', 'usessiontoken_', 'lock_']) keys.push(`${prefix}${user.uid}`);
                 }
                 if (keys.length) { await redis.del(...keys); assert.equal(await redis.exists(...keys), 0); }
@@ -525,9 +531,14 @@ async function runFiveProcessCases(coordinator, record, evidenceRoot, selector =
             } finally { redis.disconnect(); }
             for (const email of recipients) {
                 const found = await coordinator.mailApi(`/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`);
-                if (found.messages.length) await coordinator.mailApi('/api/v1/messages', { method: 'DELETE',
-                    // 提取本次邮件标识供定向删除。
-                    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ IDs: found.messages.map(value => value.ID) }) });
+                if (found.messages.length) await coordinator.mailApi('/api/v1/messages', {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        // 只删除查询中属于本次收件人的邮件。
+                        IDs: found.messages.map(value => value.ID)
+                    })
+                });
                 assert.equal((await coordinator.mailApi(`/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`)).messages.length, 0);
             }
             if (sql && topology) {

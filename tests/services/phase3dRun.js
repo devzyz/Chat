@@ -66,8 +66,9 @@ async function run(root) {
 }
 
 module.exports = { run };
-// 主流程异常时输出证据定位提示并以非零退出。
-if (require.main === module) run(process.env.CHAT_SERVICE_EVIDENCE_ROOT).catch(() => {
-    process.stderr.write('Phase 3D contract failed; inspect bounded evidence\n');
-    process.exitCode = 1;
-});
+if (require.main === module)
+    // 主流程异常时输出证据定位提示并以非零退出。
+    run(process.env.CHAT_SERVICE_EVIDENCE_ROOT).catch(() => {
+        process.stderr.write('Phase 3D contract failed; inspect bounded evidence\n');
+        process.exitCode = 1;
+    });

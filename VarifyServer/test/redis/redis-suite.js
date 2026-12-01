@@ -145,9 +145,12 @@ async function runRedisCases(coordinator, record) {
     } catch (error) {
         primaryFailure = error;
     } finally {
-        // 清理本次运行拥有的 Redis 测试键。
-        try { await record('V08-REDIS-06', 'production Node suite prefix cleanup', () => cleanup(coordinator)); }
-        catch (error) { primaryFailure ??= error; }
+        try {
+            // 清理本次运行拥有的 Redis 测试键。
+            await record('V08-REDIS-06', 'production Node suite prefix cleanup', () => cleanup(coordinator));
+        } catch (error) {
+            primaryFailure ??= error;
+        }
     }
     if (primaryFailure) throw primaryFailure;
 }

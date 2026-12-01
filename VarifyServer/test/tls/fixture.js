@@ -14,8 +14,9 @@ const options = {
 const peers = new Set();
 // 回显通过 TLS 握手的应用帧并消化预期断线错误。
 const echo = socket => {
+    peers.add(socket);
     // 移除已断开的夹具连接。
-    peers.add(socket); socket.once('close', () => peers.delete(socket));
+    socket.once('close', () => peers.delete(socket));
     // 证书拒绝和测试关闭不产生进程异常。
     socket.on('error', () => {});
     socket.pipe(socket);

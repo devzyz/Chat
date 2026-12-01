@@ -13,9 +13,11 @@ async function main() {
             CHAT_MYSQL_PASSWORD: fixture.env?.MYSQL_PWD || '' };
         // 为独立 MySQL 夹具创建 SQL 会话。
         await runCases(() => new MysqlSession(fixture.mysql, [...fixture.args, ...mysqlArgs], fixture.env),
+            process.env.CHAT_MESSAGE_TEST_BINARY, env,
             // 运行单项合同并仅在成功后发布通过标记。
-            process.env.CHAT_MESSAGE_TEST_BINARY, env, async (id, name, body) => {
-                await body(); console.log(`${id} PASS`);
+            async (id, name, body) => {
+                await body();
+                console.log(`${id} PASS`);
             });
     } finally { await fixture.close(); }
 }

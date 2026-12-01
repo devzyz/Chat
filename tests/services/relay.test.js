@@ -26,8 +26,9 @@ test('compiled production-codec relay drops one ACK and replays one framed notif
     };
     // 登记后端测试连接并按收到的帧类型回复合成消息。
     const backend = net.createServer(socket => {
+        sockets.add(socket);
         // 吸收预期连接错误，最终合同由协议与清理断言决定。
-        sockets.add(socket); socket.on('error', () => {});
+        socket.on('error', () => {});
         let input = Buffer.alloc(0);
         // 累计并拆出完整请求帧，回复 ACK 或通知。
         socket.on('data', bytes => {
@@ -83,16 +84,24 @@ test('compiled production-codec relay drops one ACK and replays one framed notif
         child = spawn(driver, ['relay', report], { windowsHide: true, stdio: 'ignore', env: { ...process.env,
             CHAT_RELAY_CONFIG: JSON.stringify({ port, backend: backend.address().port, dropUuid, replayUuid }) } });
         // 观察正式中继驱动的退出或启动错误。
-        const exited = new Promise(resolve => { child.once('exit', resolve); child.once('error', resolve); });
+        const exited = new Promise(resolve => {
+            child.once('exit', resolve);
+            child.once('error', resolve);
+        });
         child.done = exited;
         // 读取报告并等待中继声明就绪。
         await poll(async () => JSON.parse(fs.readFileSync(report)).ready, 4000);
         // 连接中继并登记所属套接字，连接失败传播给调用者。
         const connect = async () => {
+            const socket = net.connect(port, '127.0.0.1');
+            sockets.add(socket);
             // 吸收已由连接等待或后续断言处理的套接字错误。
-            const socket = net.connect(port, '127.0.0.1'); sockets.add(socket); socket.on('error', () => {});
+            socket.on('error', () => {});
             // 等待中继 TCP 连接建立或报告失败。
-            await new Promise((resolve, reject) => { socket.once('connect', resolve); socket.once('error', reject); });
+            await new Promise((resolve, reject) => {
+                socket.once('connect', resolve);
+                socket.once('error', reject);
+            });
             return socket;
         };
         const first = await connect();
@@ -124,10 +133,12 @@ test('compiled production-codec relay drops one ACK and replays one framed notif
     } finally {
         for (const socket of sockets) socket.destroy();
         if (child) { child.kill(); await child.done; }
-        // 关闭所属合成后端并等待完成。
-        if (backend.listening) await new Promise(resolve => backend.close(resolve));
-        // 异常清理路径释放原端口保留监听器。
-        if (lease.listening) await new Promise(resolve => lease.close(resolve));
+        if (backend.listening)
+            // 关闭所属合成后端并等待完成。
+            await new Promise(resolve => backend.close(resolve));
+        if (lease.listening)
+            // 异常清理路径释放原端口保留监听器。
+            await new Promise(resolve => lease.close(resolve));
         fs.rmSync(root, { recursive: true });
     }
 });

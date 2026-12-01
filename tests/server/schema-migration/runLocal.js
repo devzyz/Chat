@@ -16,8 +16,9 @@ async function main() {
             await session.close();
             // 为自建实例创建独立 mysql 会话。
             await runCases(() => new MysqlSession(fixture.mysql, [...fixture.args, ...mysqlArgs], fixture.env),
+                'schema_capture',
                 // 执行单项合同后输出真实通过结果。
-                'schema_capture', async (id, name, body) => {
+                async (id, name, body) => {
                     await body();
                     console.log(`${id} PASS ${name}`);
                 });

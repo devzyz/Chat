@@ -44,8 +44,8 @@ function trustedRun(run, workflowId, branch) {
 }
 /** Windows 工具链必须通过全部四个 Windows 门禁；Linux 失败不否定 Windows 编译器验证。 */
 function windowsPassed(jobs) {
+    // 只有每项作业都恰好出现一次并成功时，候选工具链才可复用。
     return ['Static configuration checks', 'Server Release build', 'Qt client Release',
-        // 每个必需作业必须唯一且执行成功。
         'VarifyServer dependency and package check'].every(name => {
         // 仅匹配当前 Windows 工作流的精确作业名。
         const matches = jobs.filter(job => job.name === `windows / ${name}`);

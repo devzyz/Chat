@@ -99,8 +99,9 @@ function write(root, report) {
         '| 轮次 / 场景 | 完成/计划 | 业务完成/秒 | p95 ms | p99 ms | 接收 p95 ms | 结果 |\n' +
         '|---|---:|---:|---:|---:|---:|---|\n' + rows.join('\n') + '\n\n' +
         resourceRows.join('\n') + '\n\n' +
-        // 只列安全阶段和类别。
-        `清理：${report.cleanup?.complete ? '通过' : '未完成'}。失败分类：${report.failures.map(item => `${item.stage}: ${item.category}`).join('；') || '无'}。\n\n` +
+        `清理：${report.cleanup?.complete ? '通过' : '未完成'}。失败分类：${report.failures
+            // 对外报告只列每次失败的阶段和分类。
+            .map(item => `${item.stage}: ${item.category}`).join('；') || '无'}。\n\n` +
         'JSON 工件包含提交确认/接收百分位、未发送数量、事件循环延迟、资源字节吞吐、各进程 CPU/RSS 与各阶段计时。\n\n' +
         '此结果为 Linux 共享运行器同机基线，不代表公网体验、Windows 性能或生产容量。群聊包含两秒补拉等待。' +
         '速度指标暂不作为回归门禁；业务错误、超时、缺样本、消息或内容错误、清理失败会失败。\n\n' +

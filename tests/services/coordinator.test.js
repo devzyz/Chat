@@ -34,10 +34,12 @@ test('business substeps retain only fixed stages and numeric response diagnostic
         // 认证子步骤失败只保留固定阶段及数值错误。
         await assert.rejects(contractStep(stage, async () => {
             assert.equal(1011, 0);
-        // 确保新增认证阶段也能经过安全诊断入口。
-        }), error => {
-            assert.deepEqual(caseDiagnostic(error), { stage, category: 'response-1011' }); return true;
-        });
+        }),
+            // 确保新增认证阶段也能经过安全诊断入口。
+            error => {
+                assert.deepEqual(caseDiagnostic(error), { stage, category: 'response-1011' });
+                return true;
+            });
     }
     // 不应执行非法阶段的回调。
     await assert.rejects(contractStep('private-user', async () => {}), /Unknown/);
@@ -47,11 +49,12 @@ test('business substeps retain only fixed stages and numeric response diagnostic
         // 注入好友链路失败以核对安全阶段分类。
         await assert.rejects(contractStep(stage, async () => {
             throw new assert.AssertionError({ actual: 1010, expected: 0 });
-        // 只允许固定阶段和业务错误码进入证据。
-        }), failure => {
-            assert.deepEqual(caseDiagnostic(failure), { stage, category: 'response-1010' });
-            return true;
-        });
+        }),
+            // 只允许固定阶段和业务错误码进入证据。
+            failure => {
+                assert.deepEqual(caseDiagnostic(failure), { stage, category: 'response-1010' });
+                return true;
+            });
     }
 });
 
@@ -162,8 +165,9 @@ test('service artifacts require bundled hiredis and reject build-tree or missing
         'libhiredis.so.1 => not found',
         'libunexpected.so.1 => /lib/x86_64-linux-gnu/libunexpected.so.1 (0x2)',
         'libhiredis.so.1 => /lib/x86_64-linux-gnu/libhiredis.so.1 (0x2)'
-    // 逐项拒绝外部、缺失或未允许的动态库。
-    ]) assert.throws(() => verifyDependencies(system + wrong, root, true));
+    ])
+        // 逐项拒绝外部、缺失或未允许的动态库。
+        assert.throws(() => verifyDependencies(system + wrong, root, true));
     // 显式要求 hiredis 时拒绝缺失依赖。
     assert.throws(() => verifyDependencies(system, root, true));
 });
@@ -219,8 +223,10 @@ function lifecycleFixture() {
                 lock.services[service].ports.map((port) => [`${port}/tcp`, [{ HostIp: '127.0.0.1',
                     HostPort: String(config.ports[port === 1025 ? 'smtp' : service]) }]])) } };
     }
-    // 提供无需联网的 Redis 类型占位，当前夹具只验证容器生命周期。
-    const coordinator = new DependencyCoordinator(config, { Redis: class {}, nodemailer: {},
+    const coordinator = new DependencyCoordinator(config, {
+        // 提供无需联网的 Redis 类型占位，当前夹具只验证容器生命周期。
+        Redis: class {},
+        nodemailer: {},
         // 模拟精确 ID 的 Docker inspect、启动和停止，并在重启后改变端口。
         runCommand: async (command, args) => {
             assert.equal(command, 'docker');
@@ -253,8 +259,13 @@ test('restart refreshes both Mailpit ports and Redis port in the shared configur
     assert.equal(config.ports, ports);
     assert.deepEqual(ports, { redis: 32200, mysql: 32101, smtp: 32202, mailpit: 32203 });
     let smtpPort;
-    // 捕获 SMTP 客户端实际使用的端口。
-    coordinator.nodemailer = { createTransport: (options) => { smtpPort = options.port; return {}; } };
+    coordinator.nodemailer = {
+        // 记录重启后 SMTP 客户端实际使用的端口。
+        createTransport: (options) => {
+            smtpPort = options.port;
+            return {};
+        }
+    };
     coordinator.smtp();
     assert.equal(smtpPort, ports.smtp);
 });
@@ -377,7 +388,8 @@ test('bootstrap rotates both root accounts without switching authenticated accou
     const coordinator = new DependencyCoordinator({ ids: { mysql: 'b'.repeat(64) },
         host: '127.0.0.1', ports: { mysql: server.address().port } }, {
         // 提供不联网的 Redis 类型占位，后续方法由夹具替换。
-        Redis: class {}, nodemailer: {},
+        Redis: class {},
+        nodemailer: {},
         // 模拟本地和通配 root 账号密码校验及轮换，核对 SQL 经标准输入传递。
         runCommand: async (executable, args, options) => {
             const host = args.includes('--protocol=SOCKET') ? 'localhost' : '%';
@@ -430,7 +442,8 @@ test('bootstrap failures expose only fixed stage and safe error category', { tim
     const coordinator = new DependencyCoordinator({ ids: { mysql: 'b'.repeat(64) },
         host: '127.0.0.1', ports: { mysql: server.address().port } }, {
         // 提供无外部连接的 Redis 类型占位。
-        Redis: class {}, nodemailer: {},
+        Redis: class {},
+        nodemailer: {},
         // 健康查询成功后注入含敏感内容的账号错误。
         runCommand: async (executable, args, options) => {
             if (options.input === 'SELECT 1;') return '1';

@@ -8,8 +8,8 @@ const bootstrap = require('../../scripts/ci/windows-toolchain.json');
 const root = path.resolve(__dirname, '../..');
 // 读取仓库相对路径文本用于工作流合同校验。
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
+// 构造四个必需 Windows 作业全部成功时的 API 响应。
 const successfulWindowsJobs = ['Static configuration checks', 'Server Release build', 'Qt client Release',
-    // 创建四个 Windows 作业成功的 API 样例。
     'VarifyServer dependency and package check'].map(name =>
     ({ name: `windows / ${name}`, conclusion: 'success' }));
 
@@ -44,8 +44,11 @@ test('selection retains previous approved tools after a failed refresh and rejec
         assert.equal(runId, expectedRun);
         fs.writeFileSync(path.join(directory, 'windows-toolchain.json'), JSON.stringify(bootstrap));
     };
-    // 消费测试发布结果而不写入真实工作流输出。
-    const options = { env, request, acquire, publish() {} };
+    const options = {
+        env, request, acquire,
+        // 选择结果由调用方断言，测试跳过工作流输出。
+        publish() {}
+    };
     try {
         assert.equal(select(dir, options).source, 'Windows-validated run 2');
         assert.equal(select(dir, options).run_id, '2');
@@ -123,12 +126,14 @@ test('snapshot transport identity does not invalidate unchanged dependency ABI i
 // 验证工具、编译器或 SDK 版本变化都会改变锁身份。
 test('PowerShell patch upgrades and compiler identity changes isolate native cache namespaces', () => {
     const original = identity(bootstrap);
-    // 修改工具版本以触发身份变化。
-    for (const change of [lock => { lock.tools[2].version = '7.6.6'; },
+    for (const change of [
+        // 修改工具版本以触发身份变化。
+        lock => { lock.tools[2].version = '7.6.6'; },
         // 修改编译器版本以触发身份变化。
         lock => { lock.msvc.compilerVersion = '19.44.35229.0'; },
         // 修改 SDK 版本以触发身份变化。
-        lock => { lock.msvc.sdk = '10.0.22621.0'; }]) {
+        lock => { lock.msvc.sdk = '10.0.22621.0'; }
+    ]) {
         const candidate = structuredClone(bootstrap);
         change(candidate);
         assert.notEqual(identity(candidate), original);
@@ -139,16 +144,18 @@ test('PowerShell patch upgrades and compiler identity changes isolate native cac
 // 验证浮动版本、重复工具、非法来源、缺摘要及越界可执行路径被拒绝。
 test('malformed versions, duplicate tools, untrusted downloads and missing digests fail closed', () => {
     validate(bootstrap);
-    // 注入未固定的工具集版本。
-    for (const mutate of [lock => { lock.msvc.toolset = 'latest'; },
+    for (const mutate of [
+        // 注入未固定的工具集版本。
+        lock => { lock.msvc.toolset = 'latest'; },
         // 注入重复工具身份。
         lock => { lock.tools[2] = lock.tools[0]; },
-            // 注入非批准工具来源。
-            lock => { lock.tools[0].url = 'https://example.com/tool.zip'; },
+        // 注入非批准工具来源。
+        lock => { lock.tools[0].url = 'https://example.com/tool.zip'; },
         // 移除工具校验和。
         lock => { lock.tools[0].sha512 = ''; },
-            // 注入越界可执行文件路径。
-            lock => { lock.tools[0].executable = '../tool.exe'; }]) {
+        // 注入越界可执行文件路径。
+        lock => { lock.tools[0].executable = '../tool.exe'; }
+    ]) {
         const candidate = structuredClone(bootstrap);
         mutate(candidate);
         // 校验当前变异锁文件，供拒绝断言。

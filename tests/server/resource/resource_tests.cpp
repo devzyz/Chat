@@ -212,9 +212,9 @@ int main(int argc, char** argv) {
                 for (const auto& entry : avatars)
                     if (entry.second == metadata.id) return true;
                 return false;
-                // 查询测试内存头像映射。
             },
             {},
+            // 查询指定用户在测试内存中登记的头像资源。
             [&avatars](int owner) {
                 return avatars[owner];
             },
