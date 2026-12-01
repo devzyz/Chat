@@ -15,9 +15,9 @@ class ClickedLabel : public QLabel {
 public:
     /** @brief 初始化对象，用于按选中及鼠标状态切换标签样式。 */
     ClickedLabel(QWidget* parent = nullptr);
-    /** @brief 处理鼠标按下，更新控件当前交互状态。 */
+    // 记录控件内的左键按下，供释放时判断是否激活。
     virtual void mousePressEvent(QMouseEvent* ev) override;
-    /** @brief 处理鼠标释放并按控件状态触发点击或结束拖动。 */
+    // 有效左键释放时切换选中状态并发出点击信号。
     virtual void mouseReleaseEvent(QMouseEvent* Ev) override;
     /** @brief 在鼠标进入时切换悬停样式。 */
     virtual void enterEvent(QEnterEvent* event) override;

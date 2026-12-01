@@ -13,12 +13,9 @@ class SearchList : public QListWidget {
 public:
     /** @brief 创建搜索列表并连接用户查询结果。 */
     SearchList(QWidget* parent = nullptr);
-    /**
-     * @brief closeFindDialog
-     * 关闭搜索弹出框
-     */
+    // 关闭搜索结果弹窗，并安排 Qt 回收它。
     void closeFindDialog();
-    /** @brief 展示搜索结果，页面根据业务身份决定跳转。 */
+    // 空结果提示查找失败，本人结果忽略，好友打开会话，其他用户展示申请入口。
     void tcpSearchUserFinish(std::shared_ptr<SearchInfo> si);
     /** @brief 根据搜索流程状态显示或销毁等待提示。 */
     void waitPending(bool pending);
@@ -38,10 +35,7 @@ signals:
     void searchCancelled();
     /** @brief 用户请求查找，查询文本由页面提供。 */
     void searchRequested();
-    /**
-     * @brief chatRequested
-     * 搜索后，如果搜索到的是自己的好友，则进行跳转
-     */
+    // 搜索结果为已有好友时，请求打开该好友的会话。
     void chatRequested(std::shared_ptr<SearchInfo>);
 
 private slots:

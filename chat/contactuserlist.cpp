@@ -53,11 +53,6 @@ ContactUserList::ContactUserList(QWidget* parent) : QListWidget(parent), _loadin
     loadNextPage();
 }
 
-/**
- * @brief ContactUserList::showRedPoint
- * @param bshow
- * 这里的_add_friend_item保存的是新的朋友对应的item, 展示的是新的朋友右上角的红点
- */
 void ContactUserList::showRedPoint(bool bshow) {
     // 如果当前新的朋友已经被选中了，则直接返回
     if (_add_friend_item->isSelected()) {
@@ -66,12 +61,6 @@ void ContactUserList::showRedPoint(bool bshow) {
     _add_friend_item_inner_widget->showRedPoint(bshow);
 }
 
-/**
- * @brief ContactUserList::addContactUserList
- * 模拟用户列表数据，有两种group分组
- * 新的朋友
- * 用户的联系人
- */
 void ContactUserList::loadContactUserList() {
     // 添加新的朋友分组标题item
     // 创建一个QListWidgetItem放入QListWidget,将item绑定到GroupTipItem上
@@ -106,10 +95,6 @@ void ContactUserList::loadContactUserList() {
     _contact_item->setFlags(_contact_item->flags() & ~Qt::ItemIsSelectable); // 设置为不可点击
 }
 
-/**
- * @brief ContactUserList::itemClicked
- * 点击QListWidget列表内item触发的槽函数
- */
 void ContactUserList::itemClicked(QListWidgetItem* item) {
     // 先转换为基类
     QWidget* widget = this->itemWidget(item);

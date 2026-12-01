@@ -32,7 +32,7 @@ AuthFriendDialog::AuthFriendDialog(QWidget* parent) : QDialog(parent), ui(new Ui
 
     // 设置编辑框默认文本
     ui->send_auth_user_description_edit->setPlaceholderText(tr("username")); // 我的名字
-    ui->send_auth_user_back_edit->setPlaceholderText("backanme");            // 给对方的备注名
+    ui->send_auth_user_back_edit->setPlaceholderText(tr("好友备注名"));
 
     connect(ui->cancel_btn, &ClickedBtn::clicked, this, &AuthFriendDialog::authApplyCancel);
     connect(ui->sure_btn, &ClickedBtn::clicked, this, &AuthFriendDialog::authApplySure);
@@ -57,10 +57,6 @@ void AuthFriendDialog::authApplyCancel() {
     this->deleteLater();
 }
 
-/**
- * @brief AuthFriendDialog::authApplySure
- * 同意添加好友，发送tcp请求进行认证
- */
 void AuthFriendDialog::authApplySure() {
     manageApplication("accept");
 }

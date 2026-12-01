@@ -24,7 +24,7 @@ ApplyFriendDialog::ApplyFriendDialog(QWidget* parent) : QDialog(parent), ui(new 
 
     // 设置编辑框默认文本
     ui->send_apply_user_description_edit->setPlaceholderText(tr("description")); // 我发送的申请描述信息
-    ui->send_apply_user_back_edit->setPlaceholderText("backanme");               // 给对方的备注名
+    ui->send_apply_user_back_edit->setPlaceholderText(tr("好友备注名"));
 
     connect(ui->cancel_btn, &ClickedBtn::clicked, this, &ApplyFriendDialog::sendApplyCancel);
     connect(ui->sure_btn, &ClickedBtn::clicked, this, &ApplyFriendDialog::sendApplySure);

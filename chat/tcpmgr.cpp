@@ -1159,8 +1159,8 @@ void TcpMgr::loadSocialPage(QString kind, QString after) {
                         _socialRefreshing = false;
                         if (_socialRefreshAgain) refreshSocialDirectory();
                     }
-                    // 写盘失败保留旧目录，下次周期重试读取。
                 },
+                // 写盘失败保留旧目录，下次周期重试读取。
                 [this] {
                     _socialRefreshing = false;
                 });

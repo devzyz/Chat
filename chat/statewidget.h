@@ -6,11 +6,7 @@
 #include "global.h"
 #include <QLabel>
 
-/**
- * @brief The StateWidget class
- * 左侧的菜单栏。其中聊天列表，联系人都是用这个StateWidget
- * 目的是为了能够在右上角显示一个红点
- */
+// 管理侧边栏入口的选中样式、点击通知和提醒红点。
 class StateWidget : public QWidget {
     Q_OBJECT
 public:
@@ -20,46 +16,29 @@ public:
     /** @brief 设置控件各交互状态对应的样式名称。 */
     void setState(QString leave = "", QString hover = "", QString select = "");
 
-    /**
-     * @brief getCurState
-     * @return
-     * 获取当前StateWidget的状态
-     */
+    // 返回侧边栏入口的选中状态。
     ClickLabelState getCurState();
-    /**
-     * @brief clearState
-     * 刷新状态
-     */
+    // 清除选中状态并恢复默认样式。
     void clearState();
 
-    /**
-     * @brief setSelected
-     * 设置为选中状态
-     */
+    // 设置选中状态并立即更新侧边栏样式。
     void setSelected(bool bselected);
-    /**
-     * @brief addRedPoint
-     * 设置红点
-     */
+    // 创建提醒红点，初始隐藏。
     void addRedPoint();
-    /**
-     * @brief showRedPoint
-     * 是否展示红点
-     */
+    // 切换提醒红点的可见性。
     void showRedPoint(bool show = true);
 
 protected:
     /** @brief 绘制当前控件的背景、边框或内容，遵循 Qt GUI 线程事件约束。 */
     void paintEvent(QPaintEvent* event) override;
 
-    // 重写的一些鼠标点击释放，移入移出事件
-    /** @brief 处理鼠标按下，更新控件当前交互状态。 */
+    // 记录控件内的左键按下，供释放时判断是否激活。
     virtual void mousePressEvent(QMouseEvent* ev) override;
-    /** @brief 处理鼠标释放并按控件状态触发点击或结束拖动。 */
+    // 有效左键释放时选中此入口并发出点击信号。
     virtual void mouseReleaseEvent(QMouseEvent* ev) override;
-    /** @brief 在鼠标进入时切换悬停样式。 */
+    // 鼠标进入未选中的入口时显示悬停样式。
     virtual void enterEvent(QEnterEvent* event) override;
-    /** @brief 在鼠标离开时恢复非悬停样式。 */
+    // 鼠标离开未选中的入口时恢复默认样式。
     virtual void leaveEvent(QEvent* event) override;
 
 private:

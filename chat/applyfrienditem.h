@@ -9,10 +9,7 @@ namespace Ui {
 class ApplyFriendItem;
 }
 
-/**
- * @brief The ApplyFriendItem class
- * 好友请求列表重写item
- */
+// 展示一条收到的好友申请及其处理状态，待处理时提供审批入口。
 class ApplyFriendItem : public ListItemBase {
     Q_OBJECT
 
@@ -21,27 +18,13 @@ public:
     explicit ApplyFriendItem(QWidget* parent = nullptr);
     /** @brief 释放本对象持有的界面或运行资源，Qt 子对象按所有权关系清理。 */
     ~ApplyFriendItem();
-    /**
-     * @brief setInfo
-     * 设置当前item的信息
-     */
+    // 绑定申请人的资料、申请说明和当前处理状态。
     void setInfo(std::shared_ptr<ApplyInfo> apply_info);
-    /**
-     * @brief showAddBtn
-     * 是否显示添加按钮，当点击添加后，将添加按钮隐藏，显示已添加的label
-     */
+    // 待处理时显示审批按钮，处理后显示已添加或已拒绝的结果。
     void showAddBtn(bool bshow);
-    /**
-     * @brief sizeHint
-     * @return
-     * 为了设置外部的QListWidgetItem
-     */
+    // 返回申请列表用于排列此条目的建议尺寸。
     QSize sizeHint() const override;
-    /**
-     * @brief getUid
-     * @return
-     * 获取uid
-     */
+    // 返回已绑定申请的申请人 UID。
     int getUid();
 
 private:
@@ -51,8 +34,7 @@ private:
     bool _added; // 是否已添加
 
 signals:
-    // 点击添加按钮后，发出认证成功信号
-    /** @brief 点击添加按钮后，发出认证成功信号。 */
+    // 点击待处理申请的按钮时发出，页面据此打开审批对话框。
     void friendApprovalRequested(std::shared_ptr<ApplyInfo> apply_info);
 };
 

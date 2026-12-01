@@ -19,8 +19,6 @@ SearchList::SearchList(QWidget* parent) : QListWidget(parent), _find_dialog(null
 
     // 添加条目
     addTipItem();
-
-    // 连接搜索条目
 }
 
 void SearchList::closeFindDialog() {
@@ -31,11 +29,6 @@ void SearchList::closeFindDialog() {
     }
 }
 
-/**
- * @brief SearchList::waitPending
- * @param pending
- * 因为发送网络请求可能要时间，通过这个创建一个等待
- */
 void SearchList::waitPending(bool pending) {
     if (_send_pending == pending) return;
     _send_pending = pending;
@@ -54,7 +47,6 @@ void SearchList::cancelSearch() {
     emit searchCancelled();
 }
 
-// 添加测试提示
 void SearchList::addTipItem() {
     auto* invalid_item = new QWidget();
     QListWidgetItem* item_tmp = new QListWidgetItem();
@@ -110,13 +102,7 @@ void SearchList::itemClicked(QListWidgetItem* item) {
     closeFindDialog();
 }
 
-/**
- * @brief SearchList::slot_search_user_finish
- * @param si
- * 搜索用于的tcp请求结束
- */
 void SearchList::tcpSearchUserFinish(std::shared_ptr<SearchInfo> si) {
-    // 网络请求结束，停止等待
     closeFindDialog();
     if (si == nullptr) {
         _find_dialog = new FindFailDialog(this);

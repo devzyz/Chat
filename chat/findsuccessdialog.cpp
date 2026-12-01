@@ -23,23 +23,13 @@ FindSuccessDialog::~FindSuccessDialog() {
     SPDLOG_DEBUG("FindSuccessDialog destructed");
 }
 
-/**
- * @brief FindSuccessDialog::setSearchInfo
- * @param si
- * 搜索到的用户信息
- */
 void FindSuccessDialog::setSearchInfo(std::shared_ptr<SearchInfo> si) {
     ui->name_label->setText(si->_name);
     _si = si;
     UserMgr::instance()->bindAvatar(ui->head_label, si->_uid, si->_icon);
 }
 
-/**
- * @brief FindSuccessDialog::on_add_friend_btn_clicked
- * 点击添加到通讯录后，弹出添加好友申请页面
- */
 void FindSuccessDialog::on_add_friend_btn_clicked() {
-    // 添加好友界面弹出 todo...
     this->hide();
     // 弹出添加好友界面
     auto applyFriend = new ApplyFriendDialog(_parent);

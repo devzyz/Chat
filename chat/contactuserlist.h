@@ -12,41 +12,28 @@ class ContactUserList : public QListWidget {
 public:
     /** @brief 创建联系人列表并连接好友审批及分页事件。 */
     ContactUserList(QWidget* parent = nullptr);
-    /**
-     * @brief showRedPoint
-     * _add_friend_item保存的是新的朋友那个item
-     * 当有新的请求过来时，调用当前函数，设置红点
-     */
+    // 切换“新的朋友”入口的红点；选中该入口时保留当前显示状态。
     void showRedPoint(bool bshow = true);
     /** @brief 从账号 SQLite 请求下一页联系人，查询完成前不重复请求。 */
     void loadNextPage();
 
 private:
-    /** @brief 从账号缓存加载一页联系人并推进游标。 */
+    // 建立分组标题与“新的朋友”入口，并默认选中该入口。
     void loadContactUserList();
     bool _loading_contact;
     bool _hasMore = true;
     int _cursor = 0;
     QMap<int, QListWidgetItem*> _items;
-    /** @brief 按 UID 插入或更新本地联系人，保留现有选中项。 */
+    // 按 UID 插入或更新联系人条目，移除本人或已解除关系的条目。
     void applyContact(const QJsonObject& row);
 
 public slots:
-    /**
-     * @brief itemClicked
-     * 当某个item被点击后，触发的槽函数
-     */
+    // 点击“新的朋友”时清除红点并打开申请列表，点击好友时请求资料页。
     void itemClicked(QListWidgetItem* item);
 signals:
-    /**
-     * @brief sig_switch_apply_friend_page
-     * 将右侧界面切换为新朋友申请列表
-     */
+    // 选中“新的朋友”入口时，请求展示好友申请列表。
     void friendApplicationsRequested();
-    /**
-     * @brief friendDetailsRequested
-     * 将右侧界面切换为已有联系人具体信息列表
-     */
+    // 选中联系人时，请求展示该好友的资料。
     void friendDetailsRequested(std::shared_ptr<UserInfo>);
 
 private:

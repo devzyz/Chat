@@ -277,8 +277,8 @@ void MessageService::acceptSyncPage(const QJsonObject& response) {
                 dispatchOutgoing();
                 emit synchronized(chatId, next);
             }
-            // 写入失败后释放同步标记，后续周期可以重试且游标未推进。
         },
+        // 写入失败后释放同步标记，后续周期可以重试且游标未推进。
         [this, chatId, requestId] {
             if (_requests.value(chatId) != requestId) return;
             _committing.remove(chatId);
